@@ -351,6 +351,26 @@
   @keyframes pop { from { transform: scale(.6); opacity: 0; } }
 
 
+
+  /* basketball loading screen */
+  .fp-ballwrap { position: relative; height: 8.5rem; display: grid; justify-items: center; align-content: end; }
+  .fp-ball { width: 5.2rem; height: 5.2rem; display: block; filter: drop-shadow(0 0 18px rgba(255,122,26,.55)); }
+  .fp-shadow { width: 4.2rem; height: .7rem; margin-top: .35rem; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,122,26,.45), transparent); }
+  @media (prefers-reduced-motion: no-preference) {
+    .fp-ball { animation: fpbounce 1s cubic-bezier(.45,0,.55,1) infinite; transform-origin: 50% 100%; }
+    .fp-ball g, .fp-ball ellipse { transform-origin: 50px 50px; }
+    .fp-ball g { animation: fpspin 2s linear infinite; }
+    .fp-shadow { animation: fpshadow 1s cubic-bezier(.45,0,.55,1) infinite; }
+  }
+  @keyframes fpbounce {
+    0%, 100% { transform: translateY(0) scale(1.08, .9); }
+    12% { transform: translateY(-.6rem) scale(.96, 1.05); }
+    50% { transform: translateY(-3.2rem) scale(1, 1); }
+    88% { transform: translateY(-.6rem) scale(.96, 1.05); }
+  }
+  @keyframes fpspin { to { transform: rotate(360deg); } }
+  @keyframes fpshadow { 0%, 100% { transform: scaleX(1); opacity: 1; } 50% { transform: scaleX(.55); opacity: .4; } }
+
   /* ===== Court Pulse additions (same look as Form Pulse) ===== */
   .pill.lost { color: var(--bad); } .pill.void { color: var(--muted); }
   .pill.SAFE { color: var(--lime); } .pill.BIG { color: var(--fg); } .pill.DAY { color: #07080a; background: var(--lime); border-color: var(--lime); }
@@ -402,10 +422,18 @@
 <div class="fp-splash" id="fp-splash" role="status" aria-label="Court Pulse is loading">
   <div class="grid" aria-hidden="true"></div>
   <div class="fp-in">
-    <svg class="fp-ecg" viewBox="0 0 400 100" aria-hidden="true">
-      <path class="ghost" d="M0 60 H120 L135 60 L150 20 L168 92 L186 8 L204 76 L216 60 H400"/>
-      <path class="beat" d="M0 60 H120 L135 60 L150 20 L168 92 L186 8 L204 76 L216 60 H400"/>
-    </svg>
+    <div class="fp-ballwrap" aria-hidden="true">
+      <svg class="fp-ball" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="44" fill="#ff7a1a"/>
+        <g fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round">
+          <circle cx="50" cy="50" r="44"/>
+          <path d="M6 50h88M50 6v88"/>
+          <path d="M19 19c14 14 14 48 0 62M81 19c-14 14-14 48 0 62"/>
+        </g>
+        <ellipse cx="36" cy="30" rx="12" ry="7" fill="#fff" opacity=".12" transform="rotate(-30 36 30)"/>
+      </svg>
+      <div class="fp-shadow"></div>
+    </div>
     <div class="fp-word" aria-hidden="true"><span style="animation-delay:.15s">C</span><span style="animation-delay:.2s">o</span><span style="animation-delay:.25s">u</span><span style="animation-delay:.3s">r</span><span style="animation-delay:.35s">t</span>&nbsp;<span class="p" style="animation-delay:.47s">P</span><span class="p" style="animation-delay:.52s">u</span><span class="p" style="animation-delay:.57s">l</span><span class="p" style="animation-delay:.62s">s</span><span class="p" style="animation-delay:.67s">e</span></div>
     <div class="fp-tag" id="fp-tag">Loading box scores</div>
     <div class="fp-bar"><i id="fp-bar"></i></div>
@@ -453,6 +481,7 @@
       </section>
 
       <section class="rb-view" id="results" hidden>
+        <div class="rb-banner" id="res-note" hidden></div>
         <div class="kpis" id="res-kpis"></div>
         <div class="rb-card"><h2>By multi</h2><div class="note">Every multi as a $10 paper bet at the bot's estimated price.</div><div class="tbl-wrap" id="t-kind"></div></div>
         <div class="rb-card"><h2>Multis by day</h2><div class="note">From the bot's end-of-day results.</div><div class="tbl-wrap" id="t-day"></div></div>
@@ -517,6 +546,16 @@
     }
     return [...g.values()];
   }
+  // Rule change 14 Dec: rebound legs start at 5+. Multis that used a 3+/4+ rebound leg are left out of the website
+  // (the bot's own picks_log.csv keeps everything).
+  function hideOld(log) {
+    const minReb = +((S.meta.min_line || {}).REB) || 5;
+    const key = (r) => r.multi === 'day' ? `${r.date}|day` : `${r.date}|${r.game_id}|${r.multi}`;
+    const bad = new Set(log.filter((r) => r.stat === 'REB' && +r.line < minReb).map(key));
+    S.hidden = bad.size; S.minReb = minReb;
+    return log.filter((r) => !bad.has(key(r)));
+  }
+  const hiddenNote = () => S.hidden ? `${S.hidden} older multis with ${S.minReb - 2}+/${S.minReb - 1}+ rebound legs left out (rule changed 14 Dec)` : '';
   const settled = (ms) => ms.filter((m) => m.result === 'WON' || m.result === 'LOST');
   const graded = (rows) => rows.filter((r) => r.result === 'WON' || r.result === 'LOST');
   function gamesOn(date, ms) {
@@ -554,7 +593,7 @@
     const k = (kind) => { const s = st.filter((m) => m.kind === kind); return pct(s.filter((m) => m.result === 'WON').length, s.length); };
     $('kpis').innerHTML = `
       <div class="kpi"><span class="eyebrow">Multis won</span><div class="num lime">${pct(w, st.length)}</div>
-        <span class="k-sub">${w} of ${st.length}${since ? ' since ' + esc(dm(since)) : ''} · voids left out</span></div>
+        <span class="k-sub">${w} of ${st.length}${since ? ' since ' + esc(dm(since)) : ''} · voids left out${S.hidden ? ' · old 3+/4+ rebound multis left out' : ''}</span></div>
       <div class="kpi"><span class="eyebrow">Legs hit</span><div class="num">${pct(lw, legs.length)}</div>
         <span class="k-sub">${lw} of ${legs.length} legs · backtest 81%</span></div>
       <div class="kpi"><span class="eyebrow">Paper profit · $10 multis</span><div class="num ${pl >= 0 ? 'pos' : 'neg'}">${money(pl)}</div>
@@ -746,6 +785,7 @@
         ${g.safe ? mHead(g.safe) + legTable(g.safe) : ''}
         ${g.big ? mHead(g.big, g.safe ? ` · all ${g.safe.legs.length} Safe legs plus:` : '') + legTable(g.big, g.safe && g.safe.legs) : ''}</div>`;
     }
+    if (S.hidden) h = `<div class="rb-banner">${esc(hiddenNote())}.</div>` + h;
     $('multi-cards').innerHTML = h || '<div class="rb-card"><p class="empty">No multis this day.</p></div>';
   }
 
@@ -753,6 +793,7 @@
   function drawResults() {
     const ms = multis(), st = settled(ms), legs = graded(S.log);
     const w = st.filter((m) => m.result === 'WON').length, pl = st.reduce((s, m) => s + m.pl, 0), lw = legs.filter((r) => r.result === 'WON').length;
+    $('res-note').hidden = !S.hidden; $('res-note').textContent = hiddenNote() + '. The bot still keeps them in its own log.';
     $('res-kpis').innerHTML = `
       <div class="kpi"><span class="eyebrow">Multis won</span><div class="num lime">${w}/${st.length}</div><span class="k-sub">${pct(w, st.length)} · voids left out</span></div>
       <div class="kpi"><span class="eyebrow">Paper profit</span><div class="num ${pl >= 0 ? 'pos' : 'neg'}">${money(pl, 2)}</div><span class="k-sub">on $${STAKE * st.length} staked</span></div>
@@ -841,6 +882,7 @@
       if (r.name === 'meta') S.meta = r.data || {};
       if (r.name === 'backtest') S.backtest = r.data;
     }
+    S.log = hideOld(S.log);
     S.alerts = al.data || [];
     S.ok = true;
     draw();
