@@ -2,522 +2,890 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Court Sheet</title>
-<meta name="theme-color" content="#0b0c0e">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Court Pulse</title>
+<meta name="theme-color" content="#07080a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Court Sheet">
+<meta name="apple-mobile-web-app-title" content="Court Pulse">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
 <style>
-  :root {
-    color-scheme: dark;
-    --bg: #0b0c0e; --panel: #14161a; --panel2: #1b1e23; --line: #262a31; --line2: #31363e;
-    --fg: #f3f4f6; --muted: #8d94a0; --dim: #5d636d;
-    --accent: #ff7a1a; --accent-soft: rgba(255,122,26,.12);
-    --ok: #4ade80; --ok-soft: rgba(74,222,128,.12); --bad: #f87171; --bad-soft: rgba(248,113,113,.12);
-    --warn: #fbbf24; --warn-soft: rgba(251,191,36,.12);
-    --num: "Barlow Condensed", "Inter", system-ui, sans-serif;
-    --r: 14px;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--fg); }
-  body { font: 15px/1.45 Inter, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased;
-         padding-bottom: env(safe-area-inset-bottom); }
-  button { font: inherit; color: inherit; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 48px; }
 
-  /* header */
-  header { position: sticky; top: 0; z-index: 5; background: rgba(11,12,14,.92); backdrop-filter: blur(10px);
-           -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
-  .bar { max-width: 760px; margin: 0 auto; padding: 12px 16px 0; display: flex; align-items: center; gap: 10px; }
-  .logo { width: 28px; height: 28px; flex: none; }
-  .brand { font: 700 22px/1 var(--num); letter-spacing: .02em; text-transform: uppercase; }
-  .brand span { color: var(--accent); }
-  .upd { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
-  .dot.live { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
-  nav { max-width: 760px; margin: 0 auto; padding: 0 8px; display: flex; overflow-x: auto; scrollbar-width: none; }
-  nav::-webkit-scrollbar { display: none; }
-  nav button { background: none; border: 0; padding: 12px 10px 11px; color: var(--muted); font-weight: 600; font-size: 14px;
-               border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
-  nav button.on { color: var(--fg); border-color: var(--accent); }
-
-  /* day switcher */
-  .day { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 12px; }
-  .day h1 { margin: 0; font: 700 28px/1.1 var(--num); text-transform: uppercase; letter-spacing: .01em; }
-  .day .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
-  .arrows { display: flex; gap: 6px; }
-  .arrows button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel);
-                   cursor: pointer; font-size: 18px; }
-  .arrows button:disabled { opacity: .3; cursor: default; }
-
-  /* tiles */
-  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; }
-  .tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; min-width: 0; }
-  .tile .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
-  .tile .v { font: 700 28px/1.1 var(--num); margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .tile .s { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .pos { color: var(--ok); } .neg { color: var(--bad); }
-
-  /* cards */
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 14px; overflow: hidden; }
-  .card.star { border-color: rgba(255,122,26,.45); }
-  .chead { padding: 14px 14px 10px; display: flex; align-items: flex-start; gap: 10px; }
-  .matchup { font: 700 22px/1.1 var(--num); letter-spacing: .02em; }
-  .matchup .at { color: var(--dim); font-weight: 500; margin: 0 4px; }
-  .when { font-size: 13px; color: var(--muted); margin-top: 3px; }
-  .chip { margin-left: auto; flex: none; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
-          padding: 4px 8px; border-radius: 999px; background: var(--panel2); color: var(--muted); white-space: nowrap; }
-  .chip.won { background: var(--ok-soft); color: var(--ok); }
-  .chip.lost { background: var(--bad-soft); color: var(--bad); }
-  .chip.pend { background: var(--accent-soft); color: var(--accent); }
-  .chip.void { background: var(--panel2); color: var(--muted); }
-  .chip.warn { background: var(--warn-soft); color: var(--warn); }
-
-  details.news { margin: 0 14px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-  details.news summary { cursor: pointer; padding: 8px 10px; font-size: 13px; color: var(--muted); list-style: none; display: flex; gap: 8px; }
-  details.news summary::-webkit-details-marker { display: none; }
-  details.news summary::before { content: "▸"; color: var(--dim); }
-  details.news[open] summary::before { content: "▾"; }
-  details.news .body { padding: 0 10px 10px; font-size: 13px; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
-  .check { margin: 0 14px 10px; padding: 8px 10px; border-radius: 10px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
-  .check.ok { background: var(--ok-soft); color: var(--ok); }
-  .check.bad { background: var(--warn-soft); color: var(--warn); }
-
-  .multi { border-top: 1px solid var(--line); padding: 12px 14px 6px; }
-  .mhead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-  .mname { font: 700 16px/1 var(--num); letter-spacing: .06em; text-transform: uppercase; }
-  .mname.safe { color: var(--ok); } .mname.big { color: var(--accent); } .mname.day { color: var(--warn); }
-  .mmeta { font-size: 13px; color: var(--muted); }
-  .price { font: 700 20px/1 var(--num); margin-left: auto; font-variant-numeric: tabular-nums; }
-  .price small { font: 500 11px Inter, sans-serif; color: var(--muted); margin-right: 3px; }
-  .inc { font-size: 12px; color: var(--dim); margin: 2px 0 4px; }
-  .leg { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: start; padding: 8px 0; border-top: 1px dashed var(--line); }
-  .leg:first-of-type { border-top: 0; }
-  .ico { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700;
-         background: var(--panel2); color: var(--dim); margin-top: 1px; }
-  .ico.won { background: var(--ok-soft); color: var(--ok); }
-  .ico.lost { background: var(--bad-soft); color: var(--bad); }
-  .ico.void { background: var(--panel2); color: var(--muted); }
-  .who { font-weight: 600; }
-  .who .tm { color: var(--dim); font-weight: 500; font-size: 12px; margin-left: 4px; }
-  .line { color: var(--fg); }
-  .line b { font: 700 17px/1 var(--num); color: var(--accent); margin-right: 3px; }
-  .stats { font-size: 12px; color: var(--muted); margin-top: 1px; }
-  .got { text-align: right; font-size: 12px; color: var(--muted); white-space: nowrap; }
-  .got b { display: block; font: 700 20px/1 var(--num); color: var(--fg); font-variant-numeric: tabular-nums; }
-  .got.won b { color: var(--ok); } .got.lost b { color: var(--bad); }
-  .bar2 { height: 4px; background: var(--panel2); border-radius: 2px; margin-top: 5px; overflow: hidden; width: 110px; }
-  .bar2 i { display: block; height: 100%; background: var(--accent); }
-  .empty { color: var(--muted); text-align: center; padding: 36px 16px; border: 1px dashed var(--line); border-radius: var(--r); }
-
-  /* results */
-  h2 { font: 700 18px/1.2 var(--num); text-transform: uppercase; letter-spacing: .06em; margin: 26px 0 10px; color: var(--muted); }
-  .chart { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 12px 6px; }
-  .chart svg { display: block; width: 100%; height: 160px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .tbl { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-  th, td { padding: 10px 12px; text-align: left; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-  th { border-top: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
-  td.r, th.r { text-align: right; }
-  tr.click { cursor: pointer; } tr.click:hover td { background: var(--panel2); }
-  .statrow { display: grid; grid-template-columns: 78px 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--line); font-size: 14px; }
-  .statrow:first-child { border-top: 0; }
-  .statrow > span:last-child { white-space: nowrap; text-align: right; }
-  td.nw { white-space: nowrap; }
-  .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 4px 14px 2px; }
-  .track { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; }
-  .track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
-  .note { font-size: 12px; color: var(--dim); margin-top: 10px; }
-
-  /* messages */
-  .msg { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-bottom: 10px; }
-  .msg .t { font-weight: 600; word-break: break-word; }
-  .msg .w { font-size: 12px; color: var(--dim); margin-top: 2px; }
-  .msg .b { white-space: pre-wrap; word-break: break-word; font-size: 13px; color: var(--muted); margin-top: 8px; }
-  .filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 18px 0 12px; }
-  .filters button { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; color: var(--muted); }
-  .filters button.on { border-color: var(--accent); color: var(--fg); background: var(--accent-soft); }
-  pre.bt { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; white-space: pre-wrap;
-           word-break: break-word; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--fg); margin: 0; }
-
+  :root { --font-anthropic-sans: Inter, -apple-system, system-ui, sans-serif; --font-anthropic-serif: "Source Serif 4", Georgia, serif;
+    --cds-radius: 0; --cds-dur-slow: .3s; color-scheme: dark; }
+  html, body { margin: 0; background: #07080a; color: #f2f4f7; -webkit-text-size-adjust: 100%; }
+  body { min-height: 100vh; min-height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .rb { min-height: 100vh; min-height: 100dvh; }
+  html.fp-lock, html.fp-lock body { overflow: hidden; }
   /* login */
-  .login { max-width: 360px; margin: 12vh auto 0; padding: 0 16px; }
-  .login .logo { width: 56px; height: 56px; margin-bottom: 14px; }
-  .login h1 { font: 700 34px/1 var(--num); text-transform: uppercase; margin: 0 0 6px; }
-  .login p { color: var(--muted); margin: 0 0 22px; }
-  .login input { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line2); background: var(--panel);
-                 color: var(--fg); font: inherit; font-size: 16px; margin-bottom: 10px; }
-  .login input:focus { outline: none; border-color: var(--accent); }
-  .btn { width: 100%; padding: 13px; border: 0; border-radius: 12px; background: var(--accent); color: #1a0d00; font-weight: 700; font-size: 16px; cursor: pointer; }
-  .err { color: var(--bad); font-size: 14px; min-height: 20px; margin-top: 10px; }
-  .out { background: none; border: 0; color: var(--dim); font-size: 12px; cursor: pointer; padding: 0; text-decoration: underline; }
-  .hide { display: none !important; }
+  .lg { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 1.25rem;
+    background: radial-gradient(90% 70% at 50% 40%, #141a08 0%, #07080a 70%); font-family: var(--font-anthropic-sans); }
+  .lg[hidden] { display: none; }
+  .lg form { width: 100%; max-width: 22rem; display: grid; gap: .8rem; }
+  .lg h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2.2rem; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 .6rem; text-align: center; }
+  .lg h1 span { color: #c6f432; }
+  .lg input { font: inherit; font-size: 16px; padding: .85rem 1rem; border-radius: .7rem; border: 1px solid #24282f; background: #111316; color: #f2f4f7; }
+  .lg input:focus { outline: 2px solid #c6f432; outline-offset: 1px; }
+  .lg button { font: inherit; font-weight: 600; padding: .85rem 1rem; border: 0; border-radius: .7rem; background: #c6f432; color: #07080a; cursor: pointer; }
+  .lg button:disabled { opacity: .6; }
+  .lg p { margin: 0; min-height: 1.2em; color: #f87171; font-size: .9rem; text-align: center; }
+  .lg small { color: #8b929e; text-align: center; font-size: .8rem; line-height: 1.5; }
+  .signout { position: fixed; right: max(.75rem, env(safe-area-inset-right)); bottom: calc(.6rem + env(safe-area-inset-bottom)); z-index: 50;
+    font: 500 .72rem var(--font-anthropic-sans); color: #8b929e; background: #111316; border: 1px solid #24282f; border-radius: 99px; padding: .35rem .7rem; cursor: pointer; }
+  @media (max-width: 760px) { .signout { display: none; } }
 
-  @media (max-width: 420px) {
-    .tile .v { font-size: 24px; }
-    .tile { padding: 10px; }
-    .matchup { font-size: 20px; }
-    .bar2 { width: 80px; }
+
+  /* Racebot - navy racecard app (phone) + analytics board (laptop). Single dark theme, explicit colors. */
+  #dash-root { --dash-gutter: 0; }
+  .rb {
+    --bg: #07080a; --panel: #111316; --panel2: #1a1d22; --line: #24282f; --fg: #f2f4f7; --muted: #8b929e;
+    --blue: #c6f432; --blue-soft: rgba(198,244,50,.10); --lime: #c6f432; --lime-soft: rgba(198,244,50,.12);
+    --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --score: #c6f432;
+    container-type: inline-size; background: var(--bg); color: var(--fg); font-family: var(--font-anthropic-sans);
+    border-radius: var(--cds-radius); overflow: clip; color-scheme: dark; min-height: 40rem;
+  }
+  .rb * { box-sizing: border-box; }
+  .rb-shell { display: block; min-height: 40rem; }
+  .rb-topnav { display: flex; align-items: center; gap: 1.5rem; padding: .85rem 1.5rem; border-bottom: 1px solid var(--line); background: #0b0c0f; flex-wrap: wrap; }
+  .rb-topnav .rb-logo { padding: 0; }
+  .rb-tabs { display: flex; gap: 1.4rem; flex: 1; min-width: 0; overflow-x: auto; }
+  .rb-tabs .rb-nav { padding: .45rem 0; border-radius: 0; background: none; box-shadow: none; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .rb-tabs .rb-nav:hover { background: none; }
+  .rb-tabs .rb-nav[aria-current="page"] { background: none; box-shadow: none; color: var(--fg); border-bottom-color: var(--lime); }
+  .rb-side { background: #0b0c0f; border-right: 1px solid var(--line); padding: 1.25rem .75rem; display: flex; flex-direction: column; gap: .25rem; }
+  .rb-logo { display: flex; align-items: center; gap: .6rem; padding: 0 .5rem 1.25rem; }
+  .rb-logo b { font-weight: 600; font-size: 1.15rem; letter-spacing: .01em; }
+  .rb-logo i { width: 1.9rem; height: 1.9rem; display: grid; place-items: center; font-style: normal; color: var(--lime); }
+  .rb-logo i svg { width: 100%; height: 100%; }
+  .rb-nav { appearance: none; border: 0; background: none; color: var(--muted); font: inherit; font-size: .92rem; text-align: left;
+    display: flex; align-items: center; gap: .65rem; padding: .6rem .7rem; border-radius: .6rem; cursor: pointer; }
+  .rb-nav:hover { color: var(--fg); background: var(--panel); }
+  .rb-nav[aria-current="page"] { color: var(--fg); background: var(--blue-soft); box-shadow: inset 3px 0 0 var(--blue); }
+  .rb-nav:focus-visible, .rb button:focus-visible, .rb select:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+  .rb-nav svg { width: 1.1rem; height: 1.1rem; flex: none; }
+  .rb-side .foot { margin-top: auto; font-size: .72rem; color: var(--muted); padding: .5rem; line-height: 1.45; }
+  .rb-main { min-width: 0; display: flex; flex-direction: column; }
+  .rb-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .rb-top h1 { margin: 0; font-size: 1.15rem; font-weight: 500; }
+  .rb-top .sub { color: var(--muted); font-size: .8rem; margin-top: .15rem; }
+  .rb-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .75rem; border-radius: 999px; font-size: .75rem; letter-spacing: .06em;
+    text-transform: uppercase; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .rb-chip.live { color: var(--lime); border-color: var(--lime); }
+  .rb-chip.live i { width: .45rem; height: .45rem; border-radius: 50%; background: var(--lime); }
+  @media (prefers-reduced-motion: no-preference) { .rb-chip.live i { animation: rbp 1.8s ease-in-out infinite; } }
+  @keyframes rbp { 50% { opacity: .3; } }
+  .rb-view { padding: 1.25rem 1.5rem 2rem; display: flex; flex-direction: column; gap: 1rem; }
+  .rb-view[hidden] { display: none; }
+  .rb-banner { background: var(--lime-soft); border: 1px solid var(--line); color: var(--fg); padding: .6rem .9rem; border-radius: .7rem; font-size: .85rem; }
+  .rb-grid { display: grid; gap: 1rem; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .rb-card { background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; padding: 1.1rem 1.2rem; min-width: 0;
+    box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 12px 30px rgba(0,0,0,.35); }
+  .rb-card h2::before { }
+  .rb-card h2 { margin: 0; font-size: .95rem; font-weight: 500; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+  .rb-card h2 small { font-size: .72rem; color: var(--muted); font-weight: 400; }
+  .rb-card .note { font-size: .75rem; color: var(--muted); margin: .25rem 0 .9rem; }
+  .c-next { grid-column: span 7; } .c-up { grid-column: span 5; }
+  .c-ai { grid-column: span 4; } .c-field { grid-column: span 4; } .c-rec { grid-column: span 4; }
+  .c-strip { grid-column: span 12; }
+  .eyebrow { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .lime { color: var(--lime); }
+  .num { font-family: var(--font-anthropic-serif); font-weight: 400; font-variant-numeric: tabular-nums; }
+  /* next off */
+  .nx-top { display: flex; justify-content: space-between; gap: 1rem; align-items: center; flex-wrap: wrap; }
+  .nx-race { font-size: .9rem; letter-spacing: .04em; }
+  .nx-race b { font-weight: 500; }
+  .nx-when { text-align: right; }
+  .nx-when .num { font-size: 1.6rem; }
+  .nx-when div:last-child { font-size: .75rem; color: var(--lime); }
+  .nx-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.25rem; align-items: center; margin-top: 1.1rem; }
+  .nx-horse { font-family: var(--font-anthropic-serif); font-size: 2rem; line-height: 1.05; text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+  .nx-horse small { font-family: var(--font-anthropic-sans); font-size: .95rem; color: var(--muted); margin-right: .4rem; vertical-align: middle; }
+  .nx-people { color: var(--muted); font-size: .82rem; margin-top: .4rem; }
+  .ring { width: 7.5rem; height: 7.5rem; position: relative; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring .lab { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+  .ring .lab .num { font-size: 2.2rem; line-height: 1; }
+  .ring .lab small { display: block; font-size: .65rem; color: var(--muted); letter-spacing: .1em; }
+  .nx-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .75rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .nx-facts div span { display: block; }
+  .nx-facts b { font-weight: 500; font-size: .95rem; font-variant-numeric: tabular-nums; }
+  .form { display: flex; gap: .3rem; flex-wrap: wrap; margin-top: .35rem; }
+  .form span { min-width: 2.3rem; text-align: center; padding: .1rem .35rem; border-radius: .4rem; background: var(--panel2); font-size: .75rem; font-variant-numeric: tabular-nums; }
+  .form span.w { background: var(--lime); color: #07080a; font-weight: 600; }
+  .why { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .3rem 1rem; margin: .9rem 0 0; padding: 0; list-style: none; font-size: .85rem; }
+  .why li::before { content: "✓"; color: var(--lime); margin-right: .45rem; font-weight: 600; }
+  /* pills */
+  .pill { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .7rem; letter-spacing: .05em; font-weight: 600; white-space: nowrap; border: 1px solid currentColor; }
+  .pill.HIGH { color: var(--lime); } .pill.MEDIUM { color: var(--warn); } .pill.SKIP { color: var(--bad); }
+  .pill.WON { color: #07080a; background: var(--ok); border-color: var(--ok); } .pill.placed { color: var(--warn); } .pill.lost { color: var(--bad); }
+  .pill.wait { color: var(--muted); }
+  /* upcoming list */
+  .up { display: flex; flex-direction: column; }
+  .up-row { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--line); }
+  .up-row:first-child { border-top: 0; }
+  .up-row.past { opacity: .55; }
+  .up-row .t { font-variant-numeric: tabular-nums; font-size: .85rem; }
+  .up-row .h { min-width: 0; }
+  .up-row .h b { display: block; font-weight: 500; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .up-row .h span { font-size: .75rem; color: var(--muted); }
+  .odds { display: flex; gap: .35rem; }
+  .odds span { background: var(--panel2); border-radius: .45rem; padding: .25rem .45rem; font-size: .75rem; text-align: center; min-width: 2.9rem; font-variant-numeric: tabular-nums; }
+  .odds span small { display: block; font-size: .6rem; color: var(--muted); letter-spacing: .06em; }
+  .odds span.hl { background: var(--lime-soft); color: var(--lime); }
+  /* bars */
+  .bars { display: flex; flex-direction: column; gap: .55rem; }
+  .bar-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .75rem; align-items: center; font-size: .82rem; }
+  .bar-row .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-row .tr { grid-column: 1 / -1; height: .4rem; border-radius: 999px; background: var(--panel2); overflow: hidden; }
+  .bar-row .tr i { display: block; height: 100%; border-radius: 999px; background: #5b616b; }
+  .bar-row.top .tr i { background: var(--lime); }
+  .ai-big { font-size: 3.2rem; line-height: 1; color: var(--lime); margin: .4rem 0 .2rem; }
+  .meter { height: .45rem; border-radius: 999px; background: var(--panel2); overflow: hidden; margin-top: .6rem; }
+  .meter i { display: block; height: 100%; background: var(--lime); border-radius: 999px; }
+  .rec-big { display: flex; gap: 1.5rem; align-items: baseline; margin: .3rem 0 .8rem; flex-wrap: wrap; }
+  .rec-big .num { font-size: 2.4rem; }
+  .chart { position: relative; }
+  .tip { position: absolute; pointer-events: none; background: #0b0c0f; border: 1px solid var(--line); border-radius: .5rem; padding: .3rem .5rem; font-size: .75rem; white-space: nowrap; }
+  .tip .d { color: var(--muted); }
+  .strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+  .strip .rb-card { background: var(--panel); }
+  .strip-title { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--lime); font-weight: 600; margin: .4rem 0 .6rem; }
+  .strip h3 { margin: 0 0 .5rem; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--lime); font-weight: 600; }
+  .meet { display: flex; justify-content: space-between; gap: .5rem; padding: .45rem 0; border-top: 1px solid var(--line); font-size: .85rem; }
+  .meet:first-of-type { border-top: 0; }
+  .meet button { appearance: none; background: none; border: 0; color: var(--fg); font: inherit; cursor: pointer; padding: 0; text-align: left; }
+  .meet button:hover { color: var(--lime); }
+  .meet span { color: var(--muted); font-size: .78rem; }
+  /* racecards */
+  .rc-bar { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .btn { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: inherit; font-size: .8rem; letter-spacing: .05em;
+    text-transform: uppercase; padding: .45rem .85rem; border-radius: .6rem; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; }
+  .share-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+  .share-row h2 { margin: 0; }
+  .btn.primary { background: var(--lime); border-color: var(--lime); color: #07080a; font-weight: 600; }
+  .btn[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #07080a; font-weight: 600; }
+  .rc-tabs { display: flex; gap: .35rem; overflow-x: auto; padding-bottom: .2rem; }
+  .rc-tabs .btn { padding: .35rem .65rem; flex: none; }
+  .rc-tabs .btn.clear { border-color: var(--lime); }
+  .rc-head { border-radius: .9rem; padding: 1.4rem 1.2rem; text-align: center;
+    background: radial-gradient(120% 160% at 50% 0%, #1d2410 0%, #121418 55%, #0b0c0f 100%); border: 1px solid var(--line); }
+  .rc-head .num { font-size: 1.9rem; }
+  .rc-head p { margin: .35rem 0 0; color: #c9ced8; font-size: .85rem; }
+  .rc-head .meta { color: var(--muted); font-size: .78rem; margin-top: .35rem; letter-spacing: .04em; }
+  .rc-head .tag { margin-top: .7rem; }
+  .runners { display: flex; flex-direction: column; gap: .6rem; }
+  .runner { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem 4.4rem repeat(4, 3.6rem); background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: .8rem; overflow: hidden; }
+  .runner.clear { box-shadow: 0 0 0 2px var(--lime); }
+  .runner .who { padding: .65rem .8rem; min-width: 0; font-size: .78rem; line-height: 1.45; }
+  .runner .who b { display: block; font-size: .92rem; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .runner .who span { color: var(--muted); }
+  .runner .sc { display: grid; place-items: center; font-family: var(--font-anthropic-serif); font-size: 1.5rem; background: var(--panel2); color: var(--lime); font-variant-numeric: tabular-nums; }
+  .runner .sc small { display: block; font-family: var(--font-anthropic-sans); font-size: .62rem; color: var(--muted); text-align: center; }
+  .runner .pr { display: grid; place-items: center; text-align: center; font-variant-numeric: tabular-nums; font-size: 1rem; font-weight: 600; border-left: 1px solid var(--line); background: var(--panel); }
+  .runner .pr small { display: block; font-size: .62rem; color: var(--muted); font-weight: 400; }
+  .runner .ar { display: grid; place-items: center; font-variant-numeric: tabular-nums; font-size: .9rem; border-left: 1px solid var(--line); background: var(--panel); }
+  .rh { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem 4.4rem repeat(4, 3.6rem); font-size: .7rem; letter-spacing: .04em; text-transform: uppercase; }
+  .rh span { padding: .35rem .2rem; text-align: center; background: var(--panel2); color: var(--muted); }
+  .rh span:first-child { background: none; text-align: left; color: var(--muted); }
+  .rh span.s { background: var(--lime); color: #07080a; font-weight: 600; }
+  .rh span:nth-child(2) { border-radius: .45rem 0 0 0; } .rh span:last-child { border-radius: 0 .45rem 0 0; }
+  /* tables */
+  .tbl-wrap { overflow: auto; max-height: 36rem; }
+  .rb table { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .rb th { text-align: left; font-weight: 500; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: .5rem .6rem;
+    border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); white-space: nowrap; }
+  .rb td { padding: .6rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .rb td.n, .rb th.n { text-align: right; }
+  .u-up { color: var(--ok); font-weight: 600; } .u-dn { color: var(--bad); }
+  .rb tr.past td { color: var(--muted); }
+  .rb .empty { color: var(--muted); font-size: .85rem; padding: .75rem 0; }
+  /* bottom tab bar (phone) */
+  .rb-tabbar { display: none; }
+  @container (max-width: 980px) {
+    .c-next, .c-up { grid-column: span 12; } .c-ai, .c-field, .c-rec { grid-column: span 6; } .c-rec { grid-column: span 12; }
+  }
+  @container (max-width: 760px) {
+    .rb-topnav { padding: .6rem 1rem 0; gap: .4rem 1rem; position: sticky; top: 0; z-index: 3; }
+    .rb-tabs { order: 3; flex: 1 0 100%; gap: 0; justify-content: space-between; overflow: visible; }
+    .rb-tabs .rb-nav { flex: 1; justify-content: center; padding: .55rem 0 .6rem; font-size: .82rem; gap: .3rem; }
+    .rb-tabs .rb-nav svg { display: none; }
+    .rb-top { padding: 1rem; }
+    .rb-view { padding: 1rem 1rem 2rem; }
+    .c-ai, .c-field { grid-column: span 12; }
+    .nx-body { grid-template-columns: 1fr; }
+    .nx-horse { font-size: 1.6rem; }
+    .ring { width: 6rem; height: 6rem; }
+    .runner, .rh { grid-template-columns: minmax(0, 1fr) 3.4rem 3.8rem repeat(2, 3rem); }
+    .runner .ar.x, .rh span.x { display: none; }
+    .rh span:nth-child(5) { border-radius: 0 .45rem 0 0; }
+    .rb-tabbar { display: none; }
+    .rb-tabbar button { appearance: none; background: none; border: 0; color: var(--muted); font: inherit; font-size: .68rem; display: flex; flex-direction: column;
+      align-items: center; gap: .2rem; padding: .35rem 0; cursor: pointer; }
+    .rb-tabbar button[aria-current="page"] { color: var(--lime); }
+    .rb-tabbar svg { width: 1.25rem; height: 1.25rem; }
+    .hn { display: none; }
+  }
+  /* overview v2 */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+  .kpi .num { font-size: 2.3rem; line-height: 1.05; }
+  .k-sub { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ab { display: flex; gap: 1.6rem; align-items: baseline; }
+  .ab b { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 1.9rem; line-height: 1.05; font-variant-numeric: tabular-nums; display: block; }
+  .ab small { display: block; font-size: .72rem; color: var(--muted); }
+  .pos { color: var(--ok); } .neg { color: var(--bad); }
+  .c-half { grid-column: span 6; } .c-third { grid-column: span 4; }
+  .mv { display: inline-flex; align-items: center; gap: .4rem; font-variant-numeric: tabular-nums; }
+  .mv.firm { color: var(--ok); } .mv.drift { color: var(--warn); } .mv.flat { color: var(--muted); }
+  .mv svg { flex: none; }
+  .odds span.firm { color: var(--ok); } .odds span.drift { color: var(--warn); }
+  .bar-row .tr { position: relative; overflow: visible; }
+  .bar-row .tr b { position: absolute; top: -.25rem; bottom: -.25rem; width: 2px; background: var(--fg); border-radius: 1px; }
+  .card-tot { display: flex; gap: 1.2rem; flex-wrap: wrap; font-size: .8rem; color: var(--muted); margin: .35rem 0 .6rem; }
+  .card-tot b { color: var(--fg); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .chart .ax text { fill: var(--muted); font-size: 10px; }
+  .chart .ax line { stroke: var(--line); }
+  .chart .ax path { display: none; }
+  @container (max-width: 980px) { .c-half { grid-column: span 12; } .c-third { grid-column: span 6; } }
+  @container (max-width: 760px) { .c-third { grid-column: span 12; } }
+  [data-dash-source-state=empty] { color: transparent; }
+  [data-dash-source-state=refreshing] { opacity: .5; transition: opacity var(--cds-dur-slow); }
+  /* ===== Form Pulse loading screen ===== */
+  .fp-splash { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 9999; background: radial-gradient(90% 70% at 50% 45%, #141a08 0%, #07080a 70%); display: grid; place-items: center;
+    color: #f2f4f7; font-family: var(--font-anthropic-sans); transition: opacity .6s ease, visibility .6s ease; overflow: hidden; }
+  .fp-splash.out { opacity: 0; visibility: hidden; }
+  html.fp-lock, html.fp-lock body { overflow: hidden; }
+  html.fp-lock .rb { min-height: 100vh; }
+  .fp-splash .grid { position: absolute; inset: -50%; background-image: linear-gradient(rgba(198,244,50,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(198,244,50,.05) 1px, transparent 1px);
+    background-size: 44px 44px; transform: perspective(600px) rotateX(55deg); transform-origin: 50% 60%; }
+  .fp-in { position: relative; width: min(34rem, 90vw); text-align: center; }
+  .fp-ecg { width: 100%; height: 6.5rem; display: block; overflow: visible; }
+  .fp-ecg path { fill: none; stroke: #c6f432; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px rgba(198,244,50,.8)); }
+  .fp-ecg .ghost { stroke: rgba(198,244,50,.12); filter: none; }
+  .fp-word { font-family: var(--font-anthropic-serif); font-size: clamp(2.6rem, 10vw, 4.4rem); letter-spacing: .14em; line-height: 1; margin-top: .6rem; text-transform: uppercase; white-space: nowrap; }
+  .fp-word span { display: inline-block; }
+  .fp-word .p { color: #c6f432; text-shadow: 0 0 24px rgba(198,244,50,.45); }
+  .fp-tag { margin-top: 1rem; font-size: .75rem; letter-spacing: .3em; text-transform: uppercase; color: #8b929e; min-height: 1.2em; }
+  .fp-bar { width: 60%; height: 3px; margin: 1.4rem auto 0; background: #1a1d22; border-radius: 999px; overflow: hidden; }
+  .fp-bar i { display: block; height: 100%; width: 0; background: #c6f432; border-radius: 999px; box-shadow: 0 0 12px #c6f432; transition: width .35s ease; }
+  @media (prefers-reduced-motion: no-preference) {
+    .fp-ecg .beat { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: fpdraw 1.6s cubic-bezier(.6,0,.2,1) infinite; }
+    .fp-word span { opacity: 0; transform: translateY(.5em); animation: fpup .55s cubic-bezier(.2,.8,.2,1) forwards; }
+    .fp-splash .grid { animation: fpgrid 3s linear infinite; }
+    .fp-word .p { animation: fpup .55s cubic-bezier(.2,.8,.2,1) forwards, fpglow 1.6s ease-in-out .9s infinite; }
+  }
+  @keyframes fpdraw { 0% { stroke-dashoffset: 1000; } 70% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  @keyframes fpup { to { opacity: 1; transform: none; } }
+  @keyframes fpglow { 50% { text-shadow: 0 0 40px rgba(198,244,50,.9); } }
+  @keyframes fpgrid { to { background-position: 0 44px, 0 0; } }
+
+  /* ===== main page motion ===== */
+  .rb-logo i svg path { stroke-dasharray: 60; }
+  .ticker { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: .8rem; background: #0b0c0f; height: 2.4rem;
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+  .ticker[hidden] { display: none; }
+  .tk-track { display: flex; width: max-content; height: 100%; align-items: center; }
+  .tk-item { display: inline-flex; align-items: center; gap: .55rem; padding: 0 1.4rem; font-size: .8rem; white-space: nowrap; border-right: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .tk-item .t { color: var(--muted); }
+  .tk-item b { font-weight: 600; letter-spacing: .03em; text-transform: uppercase; }
+  .tk-item .firm { color: var(--ok); } .tk-item .drift { color: var(--warn); }
+  .tk-item .nx { color: #07080a; background: var(--lime); border-radius: 999px; padding: .05rem .5rem; font-size: .68rem; font-weight: 700; letter-spacing: .06em; }
+  .jump { margin-top: .9rem; }
+  .jump .tr { height: .35rem; background: var(--panel2); border-radius: 999px; overflow: hidden; }
+  .jump .tr i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, rgba(198,244,50,.25), var(--lime)); border-radius: 999px; transition: width 1s linear; }
+  .jump .lb { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; margin-top: .3rem; }
+  .jump.hot .tr i { background: linear-gradient(90deg, #fbbf24, #f87171); }
+  .jump.hot .lb span:first-child { color: var(--bad); font-weight: 600; }
+  .nx-when .cd { font-variant-numeric: tabular-nums; }
+  .up-row.nextup { background: linear-gradient(90deg, var(--lime-soft), transparent 70%); border-radius: .5rem; padding-left: .4rem; margin-left: -.4rem; }
+  .up-row.nextup .t { color: var(--lime); font-weight: 600; }
+  .chart rect.bar { transform-box: fill-box; transform-origin: 50% 100%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .rb-logo i svg path { animation: logobeat 2.4s ease-in-out infinite; }
+    .reveal .kpi, .reveal .rb-card, .reveal .ticker { opacity: 0; transform: translateY(14px) scale(.985); animation: rise .7s cubic-bezier(.2,.8,.2,1) forwards; }
+    .reveal .kpi:nth-child(2) { animation-delay: .07s; } .reveal .kpi:nth-child(3) { animation-delay: .14s; } .reveal .kpi:nth-child(4) { animation-delay: .21s; }
+    .reveal .ticker { animation-delay: .25s; }
+    .reveal .rb-grid > :nth-child(1) { animation-delay: .3s; } .reveal .rb-grid > :nth-child(2) { animation-delay: .38s; } .reveal .rb-grid > :nth-child(3) { animation-delay: .46s; }
+    .reveal .rb-grid > :nth-child(4) { animation-delay: .54s; } .reveal .rb-grid > :nth-child(5) { animation-delay: .62s; } .reveal .rb-grid > :nth-child(6) { animation-delay: .7s; } .reveal .rb-grid > :nth-child(7) { animation-delay: .78s; }
+    .kpi, .rb-card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+    .kpi:hover, #home .rb-card:hover { transform: translateY(-3px); border-color: #3a4214; box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 18px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(198,244,50,.08); }
+    #next-off { position: relative; overflow: hidden; }
+    #next-off::before { content: ""; position: absolute; inset: -40% -10% auto auto; width: 60%; height: 120%; background: radial-gradient(closest-side, rgba(198,244,50,.10), transparent); animation: drift 9s ease-in-out infinite alternate; pointer-events: none; }
+    #next-off::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.035), transparent); animation: sheen 6s ease-in-out infinite; pointer-events: none; }
+    .ring svg circle:nth-child(2) { filter: drop-shadow(0 0 5px rgba(198,244,50,.55)); }
+    .ring::after { content: ""; position: absolute; inset: 6%; border-radius: 50%; box-shadow: 0 0 0 0 rgba(198,244,50,.35); animation: ringpulse 2.6s ease-out infinite; }
+    .grow .tr i { transform-origin: left; animation: grow 1s cubic-bezier(.2,.8,.2,1) both; }
+    .grow .bar-row:nth-child(2) .tr i { animation-delay: .08s; } .grow .bar-row:nth-child(3) .tr i { animation-delay: .16s; }
+    .grow .bar-row:nth-child(4) .tr i { animation-delay: .24s; } .grow .bar-row:nth-child(5) .tr i { animation-delay: .32s; }
+    .grow .bar-row .tr b { animation: fadein .4s ease .9s both; }
+    .slide .up-row { animation: rowin .5s cubic-bezier(.2,.8,.2,1) both; }
+    .slide .up-row:nth-child(2) { animation-delay: .05s; } .slide .up-row:nth-child(3) { animation-delay: .1s; } .slide .up-row:nth-child(4) { animation-delay: .15s; }
+    .slide .up-row:nth-child(5) { animation-delay: .2s; } .slide .up-row:nth-child(n+6) { animation-delay: .25s; }
+    .up-row { transition: background .2s ease; } .up-row:hover { background: var(--panel2); border-radius: .5rem; }
+    .up-row.nextup .t::before { content: ""; display: inline-block; width: .4rem; height: .4rem; border-radius: 50%; background: var(--lime); margin-right: .3rem; vertical-align: middle; animation: rbp 1.4s ease-in-out infinite; }
+    .tk-track.run { animation: tick var(--tk-dur, 40s) linear infinite; }
+    .ticker:hover .tk-track { animation-play-state: paused; }
+    .jump.hot .tr { animation: hot 1s ease-in-out infinite; }
+    .rb-chip.live { animation: chipglow 2.4s ease-in-out infinite; }
+    .pill.WON { animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes fadein { from { opacity: 0; } }
+  @keyframes rowin { from { opacity: 0; transform: translateX(-10px); } }
+  @keyframes tick { to { transform: translateX(-50%); } }
+  @keyframes drift { from { transform: translate(0, 0); } to { transform: translate(-30%, 25%); } }
+  @keyframes sheen { 0%, 60% { left: -40%; } 100% { left: 120%; } }
+  @keyframes ringpulse { 0% { box-shadow: 0 0 0 0 rgba(198,244,50,.35); } 100% { box-shadow: 0 0 0 14px rgba(198,244,50,0); } }
+  @keyframes logobeat { 0% { stroke-dashoffset: 60; } 45%, 100% { stroke-dashoffset: 0; } }
+  @keyframes hot { 50% { opacity: .55; } }
+  @keyframes chipglow { 50% { box-shadow: 0 0 14px rgba(198,244,50,.35); } }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+
+
+  /* ===== Court Pulse additions (same look as Form Pulse) ===== */
+  .pill.lost { color: var(--bad); } .pill.void { color: var(--muted); }
+  .pill.SAFE { color: var(--lime); } .pill.BIG { color: var(--warn); } .pill.DAY { color: #07080a; background: var(--lime); border-color: var(--lime); }
+  .nx-horse .at { color: var(--muted); font-size: .7em; margin: 0 .35em; }
+  .why li.warn::before { content: "!"; color: var(--warn); }
+  .why li.out::before { content: "✕"; color: var(--bad); }
+  .chk { display: inline-flex; align-items: center; gap: .35rem; }
+  .chk.ok { color: var(--ok); } .chk.bad { color: var(--warn); }
+  .mtbl td .pl { font-weight: 500; }
+  .mtbl td .tm { color: var(--muted); font-size: .75rem; margin-left: .35rem; }
+  .mtbl td.ln b { font-weight: 600; color: var(--lime); }
+  .mhead { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .9rem 0 .2rem; }
+  .mhead:first-of-type { margin-top: .4rem; }
+  .mhead .k-sub { margin-left: auto; }
+  .mhead .num { font-size: 1.5rem; line-height: 1; }
+  .msg-b { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; color: #c9ced8; margin-top: .6rem; line-height: 1.5; }
+  pre.bt { white-space: pre-wrap; overflow-wrap: anywhere; font: .8rem/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: #c9ced8; margin: .4rem 0 0; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .rb td.ok { color: var(--ok); } .rb td.bad { color: var(--bad); }
+  #results td:nth-child(-n+2) { white-space: nowrap; }
+  .day-nav { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+  .gm-news { font-size: .78rem; color: var(--muted); margin: .2rem 0 .4rem; line-height: 1.5; }
+  .up-row { grid-template-columns: 4.4rem minmax(0, 1fr) auto; }
+  .up-row .t { white-space: nowrap; }
+  .nx-facts div span.pill { display: inline-block; margin: .15rem .5rem .15rem .3rem; }
+  @container (max-width: 760px) {
+    .mtbl .hn { display: none; }
+    .mtbl td, .mtbl th { padding: .5rem .35rem; }
+    .odds span { min-width: 2.5rem; padding: .2rem .3rem; }
+    .up-row { grid-template-columns: 3.1rem minmax(0, 1fr) auto; gap: .5rem; }
+    .up-row .t { white-space: normal; font-size: .75rem; line-height: 1.2; }
+    .odds { gap: .25rem; }
   }
 </style>
 </head>
 <body>
-
-<svg width="0" height="0" style="position:absolute">
-  <symbol id="ball" viewBox="0 0 32 32">
-    <circle cx="16" cy="16" r="14" fill="#ff7a1a"/>
-    <g fill="none" stroke="#0b0c0e" stroke-width="1.8">
-      <path d="M2 16h28M16 2v28"/><path d="M6.2 6.2c4.6 4.6 4.6 15 0 19.6M25.8 6.2c-4.6 4.6-4.6 15 0 19.6"/>
-    </g>
-  </symbol>
-</svg>
-
-<div id="login" class="login hide">
-  <svg class="logo"><use href="#ball"/></svg>
-  <h1>Court Sheet</h1>
-  <p>Your NBA multis, results and record.</p>
-  <form id="lg">
-    <input id="lg-email" type="email" placeholder="Email" autocomplete="username" required>
-    <input id="lg-pass" type="password" placeholder="Password" autocomplete="current-password" required>
-    <button class="btn" type="submit">Sign in</button>
-    <div class="err" id="lg-err"></div>
+<div class="lg" id="login" hidden>
+  <form id="login-form">
+    <h1>Court <span>Pulse</span></h1>
+    <input id="lg-email" type="email" autocomplete="username" placeholder="Email" required>
+    <input id="lg-pass" type="password" autocomplete="current-password" placeholder="Password" required>
+    <button id="lg-go" type="submit">Sign in</button>
+    <p id="lg-msg" role="alert"></p>
+    <small>On iPhone: open in Safari, tap Share, then "Add to Home Screen".</small>
   </form>
 </div>
+<button class="signout" id="signout" hidden>Sign out</button>
 
-<div id="app" class="hide">
-  <header>
-    <div class="bar">
-      <svg class="logo"><use href="#ball"/></svg>
-      <div class="brand">Court<span>Sheet</span></div>
-      <div class="upd"><i class="dot" id="live"></i><span id="upd">loading…</span></div>
+<div class="fp-splash" id="fp-splash" role="status" aria-label="Court Pulse is loading">
+  <div class="grid" aria-hidden="true"></div>
+  <div class="fp-in">
+    <svg class="fp-ecg" viewBox="0 0 400 100" aria-hidden="true">
+      <path class="ghost" d="M0 60 H120 L135 60 L150 20 L168 92 L186 8 L204 76 L216 60 H400"/>
+      <path class="beat" d="M0 60 H120 L135 60 L150 20 L168 92 L186 8 L204 76 L216 60 H400"/>
+    </svg>
+    <div class="fp-word" aria-hidden="true"><span style="animation-delay:.15s">C</span><span style="animation-delay:.2s">o</span><span style="animation-delay:.25s">u</span><span style="animation-delay:.3s">r</span><span style="animation-delay:.35s">t</span>&nbsp;<span class="p" style="animation-delay:.47s">P</span><span class="p" style="animation-delay:.52s">u</span><span class="p" style="animation-delay:.57s">l</span><span class="p" style="animation-delay:.62s">s</span><span class="p" style="animation-delay:.67s">e</span></div>
+    <div class="fp-tag" id="fp-tag">Loading box scores</div>
+    <div class="fp-bar"><i id="fp-bar"></i></div>
+  </div>
+</div>
+
+<div class="rb" id="app">
+  <div class="rb-shell">
+    <div class="rb-topnav">
+      <div class="rb-logo"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-6 4 12 3-9 2 3h5"/></svg></i><b>Court <span class="lime">Pulse</span></b></div>
+      <nav class="rb-tabs" aria-label="Sections">
+        <button class="rb-nav" data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</button>
+        <button class="rb-nav" data-go="multis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>Multis</button>
+        <button class="rb-nav" data-go="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</button>
+        <button class="rb-nav" data-go="messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg>Messages</button>
+      </nav>
+      <span class="rb-chip" id="live"><i></i><span id="live-txt">—</span></span>
     </div>
-    <nav id="tabs">
-      <button data-t="today" class="on">Picks</button>
-      <button data-t="results">Results</button>
-      <button data-t="messages">Messages</button>
-      <button data-t="backtest">Backtest</button>
-    </nav>
-  </header>
-  <main class="wrap">
-    <section id="t-today"></section>
-    <section id="t-results" class="hide"></section>
-    <section id="t-messages" class="hide"></section>
-    <section id="t-backtest" class="hide"></section>
-    <p class="note" style="text-align:center;margin-top:30px">
-      Suggestions + paper tracking only — the bot never places bets. “Pays ~$” is the bot's estimate, check your bookie.
-      <br><button class="out" id="signout">Sign out</button>
-    </p>
-  </main>
+
+    <main class="rb-main">
+      <header class="rb-top">
+        <div><h1 id="v-title">Overview</h1><div class="sub" id="day">—</div></div>
+        <div class="sub" style="max-width:34rem" id="rule">Every multi is built to pay $2.00+ · $10 paper multis · "pays ~" is the bot's estimate, check your bookie</div>
+      </header>
+
+      <section class="rb-view" id="home">
+        <div class="rb-banner" id="stale" hidden></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="ticker" id="ticker" hidden><div class="tk-track" id="tk"></div></div>
+        <div class="rb-grid">
+          <div class="rb-card c-next" id="next-off"></div>
+          <div class="rb-card c-up"><h2>Today's multis <small id="up-n"></small></h2><div class="note">Est. chance · bot's price · result</div><div class="up slide" id="up"></div></div>
+          <div class="rb-card c-half"><h2>Running profit <small>$10 paper multis</small></h2><div class="note">Paid at the bot's estimated price; void legs dropped like the bookies.</div><div class="chart" id="ch-profit"></div></div>
+          <div class="rb-card c-half"><h2>Legs hit by day <small>dashed line = backtest 81%</small></h2><div class="note">Share of each day's legs that came in.</div><div class="chart" id="ch-days"></div></div>
+          <div class="rb-card c-third"><h2>Legs by stat</h2><div class="note">Bar: share of legs that hit.</div><div class="bars grow" id="by-stat"></div></div>
+          <div class="rb-card c-third"><h2>Why it picks them <small id="why-game"></small></h2><div class="note">The next game's Safe legs. Bar: the bot's chance.</div><div class="bars grow" id="why-legs"></div></div>
+          <div class="rb-card c-third"><h2>Today's games</h2><div class="card-tot" id="games-tot"></div><div id="games"></div></div>
+        </div>
+      </section>
+
+      <section class="rb-view" id="multis" hidden>
+        <div class="rb-card"><div class="share-row"><h2>Multis</h2><div class="day-nav rc-tabs" id="days"></div></div>
+          <div class="note">Safe = the bot's surest legs, built up until it pays $2+. Bigger = the Safe legs plus more. Result shows once the game is final.</div></div>
+        <div id="multi-cards" style="display:flex;flex-direction:column;gap:1rem"></div>
+      </section>
+
+      <section class="rb-view" id="results" hidden>
+        <div class="kpis" id="res-kpis"></div>
+        <div class="rb-card"><h2>By multi</h2><div class="note">Every multi as a $10 paper bet at the bot's estimated price.</div><div class="tbl-wrap" id="t-kind"></div></div>
+        <div class="rb-card"><h2>Multis by day</h2><div class="note">From the bot's end-of-day results.</div><div class="tbl-wrap" id="t-day"></div></div>
+        <div class="rb-card"><h2>Every multi</h2><div class="note">Most recent first. Pays = the bot's estimated price. Profit = a $10 bet.</div><div class="tbl-wrap" id="t-all"></div></div>
+        <div class="rb-card"><h2>Backtest <small id="bt-when"></small></h2><div class="note">How these rules would have done this season, replayed day by day.</div><pre class="bt" id="bt"></pre></div>
+      </section>
+
+      <section class="rb-view" id="messages" hidden>
+        <div class="rb-card"><div class="share-row"><h2>Messages</h2><div class="day-nav" id="msg-f"></div></div>
+          <div class="note">Everything the bot sends to Telegram.</div></div>
+        <div id="msgs" style="display:flex;flex-direction:column;gap:1rem"></div>
+      </section>
+    </main>
+  </div>
 </div>
 
 <script>
 (() => {
   const cfg = window.NBASITE || {};
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const LABEL = { PTS: "points", REB: "rebounds", AST: "assists", "3PM": "threes" };
-  const KIND = { safe: "Safe", big: "Bigger", day: "Best of the day" };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LABEL = { PTS: 'points', REB: 'rebounds', AST: 'assists', '3PM': 'threes' };
+  const KIND = { safe: 'Safe', big: 'Bigger', day: 'Best of the day' };
+  const PILLK = { safe: 'SAFE', big: 'BIG', day: 'DAY' };
+  const TITLES = { home: 'Overview', multis: 'Multis', results: 'Results', messages: 'Messages' };
   const STAKE = 10;
+  let S = { log: [], meta: {}, backtest: null, alerts: [], updated: null, ok: false };
+  let view = 'home', pickDay = null, msgF = 'all';
 
-  if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) {
-    document.body.innerHTML = '<div class="login"><h1>Court Sheet</h1><p>config.js is missing the Supabase URL or key.</p></div>';
-    return;
-  }
-  const sb = supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
-
-  let S = { log: [], meta: {}, backtest: null, alerts: [], updated: null };
-  let tab = "today", day = null, msgFilter = "all", live = null;
-  try { tab = localStorage.getItem("cs-tab") || "today"; } catch (e) {}
-
-  // ---------------------------------------------------------------- data
-  async function load() {
-    const [snaps, alerts] = await Promise.all([
-      sb.from("snapshots").select("name,data,updated_at"),
-      sb.from("alerts").select("id,created_at,day,kind,title,body").order("created_at", { ascending: false }).limit(400),
-    ]);
-    if (snaps.error) { $("upd").textContent = "couldn't load"; return; }
-    for (const r of snaps.data || []) {
-      if (r.name === "log") S.log = r.data || [];
-      if (r.name === "meta") S.meta = r.data || {};
-      if (r.name === "backtest") S.backtest = r.data;
-      if (!S.updated || r.updated_at > S.updated) S.updated = r.updated_at;
-    }
-    S.alerts = alerts.data || [];
-    render();
-  }
-
+  // ---------------------------------------------------------------- data helpers
   const factor = () => +S.meta.bookie_factor || 0.96;
-  const prod = a => a.reduce((x, y) => x * y, 1);
+  const prod = (a) => a.reduce((x, y) => x * y, 1);
+  const minutes = (t) => { const m = /(\d+):(\d+)\s*(am|pm)/i.exec(t || ''); if (!m) return 9999; let h = +m[1] % 12; if (m[3].toLowerCase() === 'pm') h += 12; return h * 60 + +m[2]; };
+  const tipAt = (date, tip) => { const m = minutes(tip); if (m === 9999) return null; return new Date(`${date}T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00+10:00`); };
+  const tipTxt = (t) => (t || '').replace(/(am|pm)$/i, (x) => ' ' + x.toUpperCase());
+  const longDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const shortDay = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+  const dm = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  const money = (v, dp) => (v >= 0 ? '+$' : '−$') + Math.abs(v).toFixed(dp ?? 0);
+  const pct = (a, b) => (b ? Math.round(100 * a / b) + '%' : '—');
+  const pill = (r) => r === 'WON' ? '<span class="pill WON">Won</span>' : r === 'LOST' ? '<span class="pill lost">Lost</span>'
+    : r === 'VOID' ? '<span class="pill void">Void</span>' : '<span class="pill wait">—</span>';
 
   function multis() {
     const g = new Map();
     for (const r of S.log) {
-      const key = r.multi === "day" ? `${r.date}|day` : `${r.date}|${r.game_id}|${r.multi}`;
-      if (!g.has(key)) g.set(key, { key, date: r.date, kind: r.multi, game: r.multi === "day" ? "Best of the day" : r.game,
-                                     game_id: r.multi === "day" ? "day" : r.game_id, tip: r.tip_local, legs: [] });
+      const key = r.multi === 'day' ? `${r.date}|day` : `${r.date}|${r.game_id}|${r.multi}`;
+      if (!g.has(key)) g.set(key, { key, date: r.date, kind: r.multi, game: r.multi === 'day' ? 'Best of the day' : r.game,
+        game_id: r.multi === 'day' ? 'day' : r.game_id, tip: r.tip_local, legs: [] });
       g.get(key).legs.push(r);
     }
     for (const m of g.values()) {
-      const res = m.legs.map(l => l.result || "");
-      m.result = res.includes("LOST") ? "LOST" : res.every(x => x === "VOID") ? "VOID" : res.some(x => !x) ? "PENDING" : "WON";
-      m.est = prod(m.legs.map(l => +l.p_est));
+      const res = m.legs.map((l) => l.result || '');
+      m.result = res.includes('LOST') ? 'LOST' : res.every((x) => x === 'VOID') ? 'VOID' : res.some((x) => !x) ? 'PENDING' : 'WON';
+      m.est = prod(m.legs.map((l) => +l.p_est));
       m.price = factor() / m.est;
-      const live = m.legs.filter(l => l.result !== "VOID");
-      m.paid = live.length ? factor() / prod(live.map(l => +l.p_est)) : 1;   // void legs dropped, like the bookies
-      m.pl = m.result === "WON" ? STAKE * m.paid - STAKE : m.result === "LOST" ? -STAKE : 0;
+      const kept = m.legs.filter((l) => l.result !== 'VOID');
+      m.paid = kept.length ? factor() / prod(kept.map((l) => +l.p_est)) : 1;
+      m.pl = m.result === 'WON' ? STAKE * m.paid - STAKE : m.result === 'LOST' ? -STAKE : 0;
+      if (m.kind === 'day') m.tip = m.legs.map((l) => l.tip_local).sort((a, b) => minutes(a) - minutes(b))[0];
     }
     return [...g.values()];
   }
-
-  const minutes = t => { const m = /(\d+):(\d+)\s*(am|pm)/i.exec(t || ""); if (!m) return 9999;
-    let h = +m[1] % 12; if (m[3].toLowerCase() === "pm") h += 12; return h * 60 + +m[2]; };
-  const fmtDay = d => new Date(d + "T12:00:00").toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" });
-  const shortDay = d => new Date(d + "T12:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
-  const money = v => (v >= 0 ? "+$" : "−$") + Math.abs(v).toFixed(2).replace(/\.00$/, "");
-  const pct = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
-  const tipDate = (date, tip) => { const m = minutes(tip); if (m === 9999) return null;
-    return new Date(`${date}T${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:00+10:00`); };
-
-  // ---------------------------------------------------------------- render
-  function render() {
-    if (S.updated) {
-      const d = new Date(S.updated);
-      $("upd").textContent = "updated " + d.toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" });
+  const settled = (ms) => ms.filter((m) => m.result === 'WON' || m.result === 'LOST');
+  const graded = (rows) => rows.filter((r) => r.result === 'WON' || r.result === 'LOST');
+  function gamesOn(date, ms) {
+    const g = new Map();
+    for (const m of ms.filter((x) => x.date === date && x.kind !== 'day')) {
+      if (!g.has(m.game_id)) g.set(m.game_id, { id: m.game_id, game: m.game, tip: m.tip, at: tipAt(date, m.tip) });
+      g.get(m.game_id)[m.kind] = m;
     }
-    for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.t === tab);
-    for (const t of ["today", "results", "messages", "backtest"]) $("t-" + t).classList.toggle("hide", t !== tab);
-    if (tab === "today") renderToday();
-    if (tab === "results") renderResults();
-    if (tab === "messages") renderMessages();
-    if (tab === "backtest") renderBacktest();
+    return [...g.values()].sort((a, b) => minutes(a.tip) - minutes(b.tip));
+  }
+  const days = () => [...new Set(S.log.map((r) => r.date))].sort();
+  const cardDay = () => { const d = days(); return d.includes(S.meta.today) ? S.meta.today : d[d.length - 1]; };
+  const alertFor = (date, kind, game) => S.alerts.find((a) => a.day === date && a.kind === kind && a.title.includes(game));
+  function news(date, game) {
+    const a = alertFor(date, 'game', game); if (!a) return [];
+    const out = [];
+    for (const ln of (a.body || '').split('\n')) {
+      const t = ln.trim();
+      if (/^(✅|💰|•|No multi|No legs)/.test(t)) break;
+      if (t && !t.startsWith('Ratings')) out.push(t);
+    }
+    return out;
+  }
+  function check(date, game) {
+    const a = alertFor(date, 'check', game); if (!a) return null;
+    return { ok: a.title.startsWith('✅'), text: a.title.replace(/^(✅|⚠️)\s*/, '') + (a.body ? '\n' + a.body : '') };
   }
 
-  function chip(result, tip) {
-    if (result === "WON") return '<span class="chip won">Won</span>';
-    if (result === "LOST") return '<span class="chip lost">Lost</span>';
-    if (result === "VOID") return '<span class="chip void">Void</span>';
-    if (tip && Date.now() < tip.getTime()) return '<span class="chip">Upcoming</span>';
-    return '<span class="chip pend">In play</span>';
+  // ---------------------------------------------------------------- overview
+  function drawKpis() {
+    const ms = multis(), st = settled(ms), legs = graded(S.log);
+    const w = st.filter((m) => m.result === 'WON').length, lw = legs.filter((r) => r.result === 'WON').length;
+    const pl = st.reduce((s, m) => s + m.pl, 0);
+    const since = days()[0];
+    const k = (kind) => { const s = st.filter((m) => m.kind === kind); return pct(s.filter((m) => m.result === 'WON').length, s.length); };
+    $('kpis').innerHTML = `
+      <div class="kpi"><span class="eyebrow">Multis won</span><div class="num lime">${pct(w, st.length)}</div>
+        <span class="k-sub">${w} of ${st.length}${since ? ' since ' + esc(dm(since)) : ''} · voids left out</span></div>
+      <div class="kpi"><span class="eyebrow">Legs hit</span><div class="num">${pct(lw, legs.length)}</div>
+        <span class="k-sub">${lw} of ${legs.length} legs · backtest 81%</span></div>
+      <div class="kpi"><span class="eyebrow">Paper profit · $10 multis</span><div class="num ${pl >= 0 ? 'pos' : 'neg'}">${money(pl)}</div>
+        <span class="k-sub">${st.length} bets · at the bot's est. price · ${st.length ? (pl >= 0 ? '+' : '') + Math.round(100 * pl / (STAKE * st.length)) + '% return' : ''}</span></div>
+      <div class="kpi"><span class="eyebrow">Safe vs Bigger</span><div class="ab"><div><b>${k('safe')}</b><small>Safe won</small></div><div><b>${k('big')}</b><small>Bigger won</small></div></div>
+        <span class="k-sub">Backtest said 43% vs 28%</span></div>`;
   }
 
-  function legHTML(l) {
-    const r = l.result || "";
-    const ico = r === "WON" ? "✓" : r === "LOST" ? "✕" : r === "VOID" ? "–" : "";
-    const p = Math.round(100 * +l.p_est);
-    let got = `<div class="got"><span>${p}% est.</span><div class="bar2"><i style="width:${p}%"></i></div></div>`;
-    if (r) got = `<div class="got ${r.toLowerCase()}"><b>${r === "VOID" ? "DNP" : esc(l.actual)}</b>${r === "VOID" ? "void" : "got"}</div>`;
-    return `<div class="leg">
-      <div class="ico ${r.toLowerCase()}">${ico}</div>
-      <div><div class="who">${esc(l.player)}<span class="tm">${esc(l.team)}</span></div>
-        <div class="line"><b>${esc(l.line)}+</b>${LABEL[l.stat] || esc(l.stat)}</div>
-        <div class="stats">avg ${esc(l.avg)} · season ${esc(l.season_hits)} · last 10 ${esc(l.l10_hits)}</div></div>
-      ${got}</div>`;
+  function drawTicker(date, ms) {
+    const legs = [], seen = new Set();
+    for (const m of ms.filter((x) => x.date === date).sort((a, b) => minutes(a.tip) - minutes(b.tip))) {
+      for (const l of m.legs) { const id = l.pid + l.stat; if (seen.has(id)) continue; seen.add(id); legs.push(l); }
+    }
+    legs.sort((a, b) => minutes(a.tip_local) - minutes(b.tip_local));
+    if (!legs.length) { $('ticker').hidden = true; return; }
+    const item = (l) => `<span class="tk-item"><span class="t">${esc(tipTxt(l.tip_local))}</span><span>${esc(l.game)}</span><b>${esc(l.player)}</b>
+      <span>${esc(l.line)}+ ${LABEL[l.stat] || esc(l.stat)}</span><span class="lime">${Math.round(100 * l.p_est)}%</span>${l.result ? pill(l.result) : ''}</span>`;
+    const html = legs.map(item).join('');
+    $('tk').innerHTML = html + html;
+    $('tk').style.setProperty('--tk-dur', Math.max(30, legs.length * 4) + 's');
+    $('tk').classList.toggle('run', !calm);
+    $('ticker').hidden = false;
   }
 
-  function multiHTML(m, safeLegs) {
-    let legs = m.legs, inc = "";
-    if (m.kind === "big" && safeLegs) {
-      const ids = new Set(safeLegs.map(l => l.pid + l.stat));
-      const extra = m.legs.filter(l => !ids.has(l.pid + l.stat));
-      if (extra.length < m.legs.length) { inc = `<div class="inc">All ${m.legs.length - extra.length} Safe legs, plus:</div>`; legs = extra; }
-    }
-    const res = m.result === "PENDING" ? "" : chip(m.result);
-    return `<div class="multi">
-      <div class="mhead"><span class="mname ${m.kind}">${KIND[m.kind]}</span>
-        <span class="mmeta">${m.legs.length} legs · est. ${Math.round(100 * m.est)}%</span>${res}
-        <span class="price"><small>pays ~</small>$${m.price.toFixed(2)}</span></div>
-      ${inc}${legs.map(legHTML).join("")}</div>`;
+  function ring(p, label) {
+    const r = 52, c = 2 * Math.PI * r;
+    return `<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="#1a1d22" stroke-width="10"/>
+      <circle cx="60" cy="60" r="${r}" fill="none" stroke="#c6f432" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}"/></svg>
+      <div class="lab"><div><div class="num">${Math.round(100 * p)}<span style="font-size:.5em">%</span></div><small>${label}</small></div></div></div>`;
   }
 
-  function gameNews(date, game) {
-    const a = S.alerts.filter(x => x.day === date && x.kind === "game" && x.title.includes(game));
-    if (!a.length) return "";
-    const lines = [];
-    for (const ln of (a[0].body || "").split("\n")) {
-      if (/^(✅|💰|•|No multi|No legs)/.test(ln.trim())) break;
-      if (ln.trim()) lines.push(ln);
+  function drawNext(date, ms) {
+    const gs = gamesOn(date, ms), now = Date.now();
+    let g = gs.find((x) => x.at && x.at.getTime() > now), label = 'Next game';
+    if (!g) { g = gs[gs.length - 1]; label = 'Last game'; }
+    if (!g) { $('next-off').innerHTML = '<span class="eyebrow">Next game</span><p class="empty">No multis yet. They arrive after the 7:00 AM run.</p>'; return null; }
+    const [away, home] = g.game.split(' @ ');
+    const ms_ = [g.safe, g.big].filter(Boolean), all = ms_.flatMap((m) => m.legs);
+    const done = all.length && all.every((l) => l.result);
+    let when = 'Final';
+    if (!done && g.at) {
+      const mins = Math.round((g.at.getTime() - now) / 60000);
+      when = mins > 0 ? `tips in ${mins >= 60 ? Math.floor(mins / 60) + 'h ' : ''}${mins % 60}m` : 'In play';
     }
-    return lines.length ? `<details class="news"><summary>Team news & matchup</summary><div class="body">${esc(lines.join("\n"))}</div></details>` : "";
+    const ck = check(date, g.game);
+    const ckTxt = ck ? `<span class="chk ${ck.ok ? 'ok' : 'bad'}">${ck.ok ? '✓ All players in' : '⚠ Changes — see Messages'}</span>` : 'Due 25 min before';
+    const res = done ? ms_.map((m) => `${KIND[m.kind]} ${pill(m.result)}`).join(' ') : pill('');
+    const items = news(date, g.game).map((t) => {
+      const cls = / out:/.test(t) ? 'out' : /^Avoided|risk|back-to-back/i.test(t) ? 'warn' : '';
+      return `<li class="${cls}">${esc(t.replace(/^Note:\s*/, ''))}</li>`;
+    }).join('');
+    $('next-off').innerHTML = `
+      <div class="nx-top"><div class="nx-race eyebrow">${label} · <b>${esc(tipTxt(g.tip))}</b></div>
+        <div class="nx-when"><div class="num">${esc(tipTxt(g.tip))}</div><div class="cd">${esc(when)}</div></div></div>
+      <div class="nx-body"><div><div class="nx-horse">${esc(away)}<span class="at">@</span>${esc(home)}</div>
+        <div class="nx-people">${ms_.map((m) => `${KIND[m.kind]} ${m.legs.length} legs`).join(' · ')} · tips ${esc(tipTxt(g.tip))} Brisbane</div></div>
+        ${g.safe ? ring(g.safe.est, 'SAFE CHANCE') : ''}</div>
+      <div class="nx-facts">
+        <div><span class="eyebrow">Safe pays</span><b>${g.safe ? '~$' + g.safe.price.toFixed(2) : '—'}</b></div>
+        <div><span class="eyebrow">Bigger pays</span><b>${g.big ? '~$' + g.big.price.toFixed(2) : '—'}</b></div>
+        <div><span class="eyebrow">Bigger chance</span><b>${g.big ? Math.round(100 * g.big.est) + '%' : '—'}</b></div>
+        <div><span class="eyebrow">Final check</span><b>${ckTxt}</b></div>
+        <div><span class="eyebrow">Result</span><b>${res}</b></div>
+      </div>
+      ${items ? `<div class="eyebrow" style="margin-top:1rem">Team news & matchup</div><ul class="why">${items}</ul>` : ''}`;
+    return g;
   }
 
-  function finalCheck(date, game) {
-    const a = S.alerts.find(x => x.day === date && x.kind === "check" && x.title.includes(game));
-    if (!a) return "";
-    const ok = a.title.startsWith("✅");
-    const txt = ok ? "Final check: all picked players are in" : (a.title.replace(/^⚠️\s*/, "") + "\n" + (a.body || "")).trim();
-    return `<div class="check ${ok ? "ok" : "bad"}">${esc(txt)}</div>`;
+  function drawUp(date, ms) {
+    const mine = ms.filter((m) => m.date === date);
+    const gs = gamesOn(date, ms), dayM = mine.find((m) => m.kind === 'day'), now = Date.now();
+    const nxt = gs.find((x) => x.at && x.at.getTime() > now);
+    $('up-n').textContent = mine.length + ' multis';
+    const row = (t, title, sub, m, cls) => `<div class="up-row ${cls || ''}"><span class="t">${esc(tipTxt(t))}</span>
+      <div class="h"><b>${title}</b><span>${sub}</span></div>
+      <div class="odds"><span class="hl"><small>Est.</small>${Math.round(100 * m.est)}%</span><span><small>Pays</small>$${m.price.toFixed(2)}</span><span><small>Result</small>${m.result === 'PENDING' ? '—' : pill(m.result)}</span></div></div>`;
+    let h = '';
+    for (const g of gs) {
+      const past = g.at && g.at.getTime() < now;
+      for (const m of [g.safe, g.big].filter(Boolean))
+        h += row(g.tip, esc(g.game), `${KIND[m.kind]} · ${m.legs.length} legs`, m, (past && m.result !== 'PENDING' ? 'past' : '') + (nxt === g && m.kind === 'safe' ? ' nextup' : ''));
+    }
+    if (dayM) h += row(dayM.tip, '★ Best of the day', `Across games · ${dayM.legs.length} legs`, dayM, '');
+    $('up').innerHTML = h || '<p class="empty">No multis this day.</p>';
   }
 
-  function renderToday() {
-    const ms = multis();
-    const days = [...new Set(S.log.map(r => r.date))].sort();
-    if (!days.length) { $("t-today").innerHTML = '<div class="day"><h1>Picks</h1></div><div class="empty">No picks yet. They arrive after the 7am run.</div>'; return; }
-    if (!day || !days.includes(day)) day = days.includes(S.meta.today) ? S.meta.today : days[days.length - 1];
-    const i = days.indexOf(day);
-    const mine = ms.filter(m => m.date === day);
-    const settled = mine.filter(m => m.result === "WON" || m.result === "LOST");
-    const won = settled.filter(m => m.result === "WON").length;
-    const pl = settled.reduce((s, m) => s + m.pl, 0);
-    let h = `<div class="day"><div><h1>${day === S.meta.today ? "Today" : esc(shortDay(day))}</h1>
-        <div class="sub">${esc(fmtDay(day))} · ${mine.length} multis${settled.length ? ` · ${won}/${settled.length} won · <span class="${pl >= 0 ? "pos" : "neg"}">${money(pl)}</span>` : ""}</div></div>
-      <div class="arrows"><button id="prev" ${i <= 0 ? "disabled" : ""} aria-label="Previous day">‹</button>
-        <button id="next" ${i >= days.length - 1 ? "disabled" : ""} aria-label="Next day">›</button></div></div>`;
-
-    const dm = mine.find(m => m.kind === "day");
-    if (dm) h += `<div class="card star"><div class="chead"><div><div class="matchup">⭐ Best of the day</div>
-        <div class="when">Across games · max 2 legs per game</div></div>${chip(dm.result, null)}</div>${multiHTML(dm)}</div>`;
-
-    const games = new Map();
-    for (const m of mine.filter(m => m.kind !== "day")) {
-      if (!games.has(m.game_id)) games.set(m.game_id, { game: m.game, tip: m.tip, list: [] });
-      games.get(m.game_id).list.push(m);
-    }
-    const sorted = [...games.values()].sort((a, b) => minutes(a.tip) - minutes(b.tip));
-    for (const g of sorted) {
-      const safe = g.list.find(m => m.kind === "safe"), big = g.list.find(m => m.kind === "big");
-      const tip = tipDate(day, g.tip);
-      const all = g.list.flatMap(m => m.legs);
-      const done = all.length && all.every(l => l.result);
-      const [away, home] = g.game.split(" @ ");
-      h += `<div class="card"><div class="chead"><div>
-          <div class="matchup">${esc(away)}<span class="at">@</span>${esc(home)}</div>
-          <div class="when">Tips ${esc(g.tip)} Brisbane</div></div>
-          ${done ? '<span class="chip">Final</span>' : chip("PENDING", tip)}</div>
-        ${finalCheck(day, g.game)}${gameNews(day, g.game)}
-        ${safe ? multiHTML(safe) : ""}${big ? multiHTML(big, safe && safe.legs) : ""}</div>`;
-    }
-    if (!mine.length) h += '<div class="empty">No multis this day.</div>';
-    $("t-today").innerHTML = h;
-    const go = d => { day = days[i + d]; renderToday(); window.scrollTo({ top: 0 }); };
-    if ($("prev")) $("prev").onclick = () => go(-1);
-    if ($("next")) $("next").onclick = () => go(1);
+  function lineChart(el, pts, labels) {
+    if (pts.length < 2) { el.innerHTML = '<p class="empty">Shows once there are two days of results.</p>'; return; }
+    const W = 640, H = 230, L = 46, R = 50, T = 12, B = 26;
+    const lo = Math.min(0, ...pts), hi = Math.max(0, ...pts);
+    const step = [10, 20, 25, 50, 100, 200, 250, 500, 1000].find((s) => (hi - lo) / s <= 4) || 1000;
+    const y0 = Math.floor(lo / step) * step, y1 = Math.ceil(hi / step) * step || step;
+    const x = (i) => L + (W - L - R) * i / (pts.length - 1), y = (v) => T + (H - T - B) * (1 - (v - y0) / (y1 - y0));
+    const end = pts[pts.length - 1], col = end >= 0 ? '#4ade80' : '#f87171';
+    let ax = '';
+    for (let v = y0; v <= y1 + 1e-9; v += step) ax += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#24282f" ${v === 0 ? 'stroke-dasharray="4 4" stroke="#5b616b"' : ''}/><text x="${L - 8}" y="${y(v) + 3}" text-anchor="end" fill="#8b929e" font-size="10">${v === 0 ? '+$0' : money(v)}</text>`;
+    const every = Math.max(1, Math.ceil(labels.length / 7));
+    labels.forEach((d, i) => { if (i % every === 0 || i === labels.length - 1) ax += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" fill="#8b929e" font-size="10">${esc(dm(d))}</text>`; });
+    const path = pts.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Running profit">${ax}
+      <path d="${path}" fill="none" stroke="${col}" stroke-width="2"/>
+      ${pts.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${col}"><title>${esc(shortDay(labels[i]))}: ${money(v, 2)}</title></circle>`).join('')}
+      <text x="${x(pts.length - 1) + 8}" y="${y(end) + 4}" fill="${col}" font-size="11">${money(end)}</text></svg>`;
   }
 
-  function renderResults() {
-    const ms = multis();
-    const settled = ms.filter(m => m.result === "WON" || m.result === "LOST");
-    const legs = S.log.filter(r => r.result === "WON" || r.result === "LOST");
-    const legsWon = legs.filter(r => r.result === "WON").length;
-    const pl = settled.reduce((s, m) => s + m.pl, 0);
-    const staked = settled.length * STAKE;
-    let h = `<div class="day"><div><h1>Results</h1><div class="sub">Every multi at $${STAKE}, paid at the bot's est. price</div></div></div>
-      <div class="tiles">
-        <div class="tile"><div class="k">Profit</div><div class="v ${pl >= 0 ? "pos" : "neg"}">${money(pl)}</div><div class="s">${staked ? (pl >= 0 ? "+" : "") + Math.round(100 * pl / staked) + "% on $" + staked : "no bets yet"}</div></div>
-        <div class="tile"><div class="k">Multis won</div><div class="v">${settled.filter(m => m.result === "WON").length}/${settled.length}</div><div class="s">${pct(settled.filter(m => m.result === "WON").length, settled.length)}</div></div>
-        <div class="tile"><div class="k">Legs hit</div><div class="v">${pct(legsWon, legs.length)}</div><div class="s">${legsWon}/${legs.length}</div></div>
-      </div>`;
-
-    h += '<h2>By multi</h2><div class="tbl"><table><tr><th>Multi</th><th class="r">Won</th><th class="r">Avg price</th><th class="r">Profit</th></tr>';
-    for (const k of ["safe", "big", "day"]) {
-      const s = settled.filter(m => m.kind === k);
-      if (!s.length) continue;
-      const w = s.filter(m => m.result === "WON").length, p = s.reduce((a, m) => a + m.pl, 0);
-      const avg = s.reduce((a, m) => a + m.price, 0) / s.length;
-      h += `<tr><td>${KIND[k]}</td><td class="r">${w}/${s.length} · ${pct(w, s.length)}</td><td class="r">$${avg.toFixed(2)}</td><td class="r ${p >= 0 ? "pos" : "neg"}">${money(p)}</td></tr>`;
-    }
-    h += "</table></div>";
-
-    // running profit chart
-    const days = [...new Set(settled.map(m => m.date))].sort();
-    if (days.length >= 2) {
-      let run = 0; const pts = days.map(d => (run += settled.filter(m => m.date === d).reduce((a, m) => a + m.pl, 0)));
-      const W = 600, H = 160, pad = 14;
-      const lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), span = hi - lo || 1;
-      const x = i => pad + (W - pad * 2) * i / (pts.length - 1), y = v => 10 + (H - 20) * (1 - (v - lo) / span);
-      const path = pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-      const end = pts[pts.length - 1];
-      h += `<h2>Running profit</h2><div class="chart"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Running profit by day">
-        <line x1="${pad}" x2="${W - pad}" y1="${y(0)}" y2="${y(0)}" stroke="#31363e" stroke-dasharray="4 4"/>
-        <path d="${path}" fill="none" stroke="${end >= 0 ? "#4ade80" : "#f87171"}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-      </svg><div class="axis"><span>${esc(shortDay(days[0]))}</span><span>${esc(shortDay(days[days.length - 1]))}</span></div></div>`;
-    }
-
-    // by stat
-    h += '<h2>Legs by stat</h2><div class="tbl">';
-    for (const st of ["PTS", "REB", "AST", "3PM"]) {
-      const s = legs.filter(r => r.stat === st); if (!s.length) continue;
-      const w = s.filter(r => r.result === "WON").length;
-      h += `<div class="statrow"><span>${LABEL[st]}</span><div class="track"><i style="width:${100 * w / s.length}%"></i></div><span style="text-align:right">${pct(w, s.length)} <span style="color:var(--dim)">${w}/${s.length}</span></span></div>`;
-    }
-    h += "</div>";
-
-    // by day
-    const allDays = [...new Set(ms.map(m => m.date))].sort().reverse();
-    h += '<h2>By day</h2><div class="tbl"><table><tr><th>Day</th><th class="r">Multis won</th><th class="r">Legs</th><th class="r">Profit</th></tr>';
-    for (const d of allDays) {
-      const s = ms.filter(m => m.date === d), st = s.filter(m => m.result === "WON" || m.result === "LOST");
-      const lg = S.log.filter(r => r.date === d && (r.result === "WON" || r.result === "LOST"));
-      const p = st.reduce((a, m) => a + m.pl, 0);
-      const pend = s.some(m => m.result === "PENDING");
-      h += `<tr class="click" data-d="${esc(d)}"><td class="nw">${esc(shortDay(d))}</td>
-        <td class="r">${st.length ? st.filter(m => m.result === "WON").length + "/" + st.length : "–"}${pend ? ' <span style="color:var(--accent)">•</span>' : ""}</td>
-        <td class="r">${lg.length ? pct(lg.filter(r => r.result === "WON").length, lg.length) : "–"}</td>
-        <td class="r ${p >= 0 ? "pos" : "neg"}">${st.length ? money(p) : "–"}</td></tr>`;
-    }
-    h += "</table></div>";
-
-    // most missed
-    const miss = {};
-    for (const r of legs) if (r.result === "LOST") miss[r.player] = (miss[r.player] || 0) + 1;
-    const worst = Object.entries(miss).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    if (worst.length) h += `<h2>Most-missed players</h2><div class="tbl"><table>${worst.map(([n, c]) => `<tr><td>${esc(n)}</td><td class="r">${c} missed</td></tr>`).join("")}</table></div>`;
-    h += `<p class="note">No real bookie prices yet: est. price = ${factor()} ÷ the bot's chance. Void legs are dropped and the price re-worked, like the bookies do. Multis are built to pay $${(+S.meta.min_payout || 2).toFixed(2)}+.</p>`;
-    $("t-results").innerHTML = h;
-    for (const tr of document.querySelectorAll("tr.click")) tr.onclick = () => { day = tr.dataset.d; setTab("today"); };
+  function barChart(el, vals, labels, ref) {
+    if (!vals.length) { el.innerHTML = '<p class="empty">No results yet.</p>'; return; }
+    const W = 640, H = 230, L = 10, R = 10, T = 12, B = 26, n = vals.length;
+    const bw = Math.min(40, (W - L - R) / n * 0.62), x = (i) => L + (W - L - R) * (i + 0.5) / n, y = (v) => T + (H - T - B) * (1 - v);
+    const every = Math.max(1, Math.ceil(n / 7));
+    let s = `<line x1="${L}" x2="${W - R}" y1="${y(ref)}" y2="${y(ref)}" stroke="#8b929e" stroke-dasharray="4 4"/>
+      <text x="${W - R}" y="${y(ref) - 5}" text-anchor="end" fill="#8b929e" font-size="10">backtest ${Math.round(ref * 100)}%</text>`;
+    vals.forEach((v, i) => {
+      s += `<rect class="bar" x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="2" fill="#c6f432"><title>${esc(shortDay(labels[i]))}: ${Math.round(v * 100)}%</title></rect>`;
+      if (i % every === 0 || i === n - 1) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" fill="#8b929e" font-size="10">${esc(dm(labels[i]))}</text>`;
+    });
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Legs hit by day">${s}</svg>`;
   }
 
-  function renderMessages() {
-    const kinds = [["all", "All"], ["picks", "Picks"], ["check", "Final checks"], ["results", "Results"], ["backtest", "Backtest"]];
-    const pick = a => msgFilter === "all" || a.kind === msgFilter || (msgFilter === "picks" && (a.kind === "game" || a.kind === "day"));
-    const list = S.alerts.filter(pick);
-    let h = '<div class="filters">' + kinds.map(([k, n]) => `<button data-k="${k}" class="${msgFilter === k ? "on" : ""}">${n}</button>`).join("") + "</div>";
-    h += list.length ? list.map(a => `<div class="msg"><div class="t">${esc(a.title)}</div>
-        <div class="w">${esc(new Date(a.created_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))}</div>
-        ${a.body ? `<div class="b">${esc(a.body.trim())}</div>` : ""}</div>`).join("")
-      : '<div class="empty">No messages yet. Everything the bot sends to Telegram shows up here too.</div>';
-    $("t-messages").innerHTML = h;
-    for (const b of document.querySelectorAll(".filters button")) b.onclick = () => { msgFilter = b.dataset.k; renderMessages(); };
+  function drawCharts(ms) {
+    const st = settled(ms), ds = [...new Set(st.map((m) => m.date))].sort();
+    let run = 0; const pts = ds.map((d) => (run += st.filter((m) => m.date === d).reduce((a, m) => a + m.pl, 0)));
+    lineChart($('ch-profit'), pts, ds);
+    const ld = [...new Set(graded(S.log).map((r) => r.date))].sort();
+    barChart($('ch-days'), ld.map((d) => { const g = graded(S.log.filter((r) => r.date === d)); return g.filter((r) => r.result === 'WON').length / g.length; }), ld, 0.81);
   }
 
-  function renderBacktest() {
+  function bars(el, rows) {
+    el.innerHTML = rows.length ? rows.map((r) => `<div class="bar-row ${r.top ? 'top' : ''}"><span class="nm">${r.nm}</span><span class="v">${r.v}</span>
+      <div class="tr"><i style="width:${Math.max(2, Math.round(r.p * 100))}%"></i></div></div>`).join('') : '<p class="empty">Nothing yet.</p>';
+  }
+
+  function drawSmall(date, ms, g) {
+    const legs = graded(S.log);
+    bars($('by-stat'), ['PTS', 'REB', 'AST', '3PM'].map((st) => { const s = legs.filter((r) => r.stat === st), w = s.filter((r) => r.result === 'WON').length;
+      return s.length ? { nm: LABEL[st], v: `${pct(w, s.length)} <span style="color:var(--muted)">${w}/${s.length}</span>`, p: w / s.length, top: true } : null; }).filter(Boolean));
+    $('why-game').textContent = g ? g.game : '';
+    bars($('why-legs'), g && g.safe ? g.safe.legs.map((l) => ({ nm: `${esc(l.player)} · ${esc(l.line)}+ ${LABEL[l.stat] || ''}`,
+      v: l.result ? pill(l.result) : Math.round(100 * l.p_est) + '%', p: +l.p_est, top: true })) : []);
+    const gs = gamesOn(date, ms), mine = ms.filter((m) => m.date === date);
+    const lc = new Set(mine.flatMap((m) => m.legs.map((l) => l.pid + l.stat))).size;
+    $('games-tot').innerHTML = `<span><b>${gs.length}</b> games</span><span><b>${mine.length}</b> multis</span><span><b>${lc}</b> legs</span>`;
+    $('games').innerHTML = gs.map((x) => { const won = [x.safe, x.big].filter((m) => m && m.result === 'WON').length;
+      return `<div class="meet"><button data-g="${esc(x.id)}">${esc(x.game)}</button><span>tips ${esc(tipTxt(x.tip))}${won ? ' · ' + '★'.repeat(won) : ''}</span></div>`; }).join('') || '<p class="empty">No games.</p>';
+    for (const b of document.querySelectorAll('#games button')) b.onclick = () => { pickDay = date; go('multis'); };
+  }
+
+  function drawHome() {
+    const ms = multis(), date = cardDay();
+    const st = $('stale');
+    if (date && date !== S.meta.today) { st.hidden = false; st.textContent = `Showing the last card the bot ran (${longDay(date).replace(/ \d{4}$/, '')}). Today's multis appear after the 7:00 AM run.`; }
+    else st.hidden = true;
+    drawKpis();
+    drawTicker(date, ms);
+    const g = drawNext(date, ms);
+    drawUp(date, ms);
+    drawCharts(ms);
+    drawSmall(date, ms, g);
+  }
+
+  // ---------------------------------------------------------------- multis
+  function legTable(m, skip) {
+    const ids = new Set((skip || []).map((l) => l.pid + l.stat));
+    const legs = m.legs.filter((l) => !ids.has(l.pid + l.stat));
+    return `<div class="tbl-wrap" style="max-height:none"><table class="mtbl"><tr><th>Player</th><th>Line</th><th class="n hn">Avg</th><th class="n hn">Season</th><th class="n hn">Last 10</th><th class="n">Est.</th><th>Result</th><th class="n">Got</th></tr>
+      ${legs.map((l) => `<tr><td><span class="pl">${esc(l.player)}</span><span class="tm">${esc(l.team)}</span></td>
+        <td class="ln"><b>${esc(l.line)}+</b> ${LABEL[l.stat] || esc(l.stat)}</td><td class="n hn">${esc(l.avg)}</td><td class="n hn">${esc(l.season_hits)}</td>
+        <td class="n hn">${esc(l.l10_hits)}</td><td class="n">${Math.round(100 * l.p_est)}%</td><td>${pill(l.result)}</td>
+        <td class="n ${l.result === 'WON' ? 'ok' : l.result === 'LOST' ? 'bad' : ''}">${l.result === 'VOID' ? 'DNP' : esc(l.actual || '—')}</td></tr>`).join('')}</table></div>`;
+  }
+  function mHead(m, extra) {
+    return `<div class="mhead"><span class="pill ${PILLK[m.kind]}">${KIND[m.kind].toUpperCase()}</span><span class="k-sub" style="margin-left:0">${m.legs.length} legs · est. ${Math.round(100 * m.est)}%${extra || ''}</span>
+      <span class="k-sub">pays ~<span class="num" style="color:var(--fg)">$${m.price.toFixed(2)}</span></span>${m.result === 'PENDING' ? '' : pill(m.result)}</div>`;
+  }
+  function drawMultis() {
+    const ds = days(), ms = multis();
+    if (!pickDay || !ds.includes(pickDay)) pickDay = cardDay();
+    $('days').innerHTML = ds.slice().reverse().map((d) => `<button class="btn" data-d="${d}" aria-pressed="${d === pickDay}">${esc(shortDay(d))}</button>`).join('');
+    for (const b of document.querySelectorAll('#days button')) b.onclick = () => { pickDay = b.dataset.d; drawMultis(); };
+    $('day').textContent = pickDay ? longDay(pickDay) : '—';
+    const dayM = ms.find((m) => m.date === pickDay && m.kind === 'day');
+    let h = '';
+    if (dayM) h += `<div class="rb-card"><h2>★ Best of the day <small>across games · max 2 legs per game</small></h2>${mHead(dayM)}${legTable(dayM)}</div>`;
+    for (const g of gamesOn(pickDay, ms)) {
+      const ck = check(pickDay, g.game), nw = news(pickDay, g.game).filter((t) => !/^Avoided/.test(t));
+      h += `<div class="rb-card"><h2>${esc(g.game)} <small>tips ${esc(tipTxt(g.tip))} Brisbane</small></h2>
+        ${nw.length ? `<div class="gm-news">${nw.map(esc).join(' · ')}</div>` : ''}
+        ${ck ? `<div class="rb-banner" style="background:${ck.ok ? 'rgba(74,222,128,.08)' : 'rgba(251,191,36,.10)'};white-space:pre-wrap">${esc(ck.ok ? '✓ Final check: all picked players are in' : '⚠ ' + ck.text)}</div>` : ''}
+        ${g.safe ? mHead(g.safe) + legTable(g.safe) : ''}
+        ${g.big ? mHead(g.big, g.safe ? ` · all ${g.safe.legs.length} Safe legs plus:` : '') + legTable(g.big, g.safe && g.safe.legs) : ''}</div>`;
+    }
+    $('multi-cards').innerHTML = h || '<div class="rb-card"><p class="empty">No multis this day.</p></div>';
+  }
+
+  // ---------------------------------------------------------------- results
+  function drawResults() {
+    const ms = multis(), st = settled(ms), legs = graded(S.log);
+    const w = st.filter((m) => m.result === 'WON').length, pl = st.reduce((s, m) => s + m.pl, 0), lw = legs.filter((r) => r.result === 'WON').length;
+    $('res-kpis').innerHTML = `
+      <div class="kpi"><span class="eyebrow">Multis won</span><div class="num lime">${w}/${st.length}</div><span class="k-sub">${pct(w, st.length)} · voids left out</span></div>
+      <div class="kpi"><span class="eyebrow">Paper profit</span><div class="num ${pl >= 0 ? 'pos' : 'neg'}">${money(pl, 2)}</div><span class="k-sub">on $${STAKE * st.length} staked</span></div>
+      <div class="kpi"><span class="eyebrow">Legs hit</span><div class="num">${pct(lw, legs.length)}</div><span class="k-sub">${lw} of ${legs.length}</span></div>
+      <div class="kpi"><span class="eyebrow">Avg price</span><div class="num">$${st.length ? (st.reduce((a, m) => a + m.price, 0) / st.length).toFixed(2) : '—'}</div><span class="k-sub">bot's estimate · min $${(+S.meta.min_payout || 2).toFixed(2)}</span></div>`;
+    let t = '<table><tr><th>Multi</th><th class="n">Bets</th><th class="n">Won</th><th class="n">Win %</th><th class="n">Avg price</th><th class="n">Profit</th><th class="n">Return</th></tr>';
+    for (const k of ['safe', 'big', 'day']) {
+      const s = st.filter((m) => m.kind === k); if (!s.length) continue;
+      const ww = s.filter((m) => m.result === 'WON').length, p = s.reduce((a, m) => a + m.pl, 0);
+      t += `<tr><td>${KIND[k]}</td><td class="n">${s.length}</td><td class="n">${ww}</td><td class="n">${pct(ww, s.length)}</td><td class="n">$${(s.reduce((a, m) => a + m.price, 0) / s.length).toFixed(2)}</td>
+        <td class="n ${p >= 0 ? 'u-up' : 'u-dn'}">${money(p, 2)}</td><td class="n">${(p >= 0 ? '+' : '') + Math.round(100 * p / (STAKE * s.length))}%</td></tr>`;
+    }
+    $('t-kind').innerHTML = t + '</table>';
+    t = '<table><tr><th>Day</th><th class="n">Multis</th><th class="n">Won</th><th class="n">Legs hit</th><th class="n">Profit</th></tr>';
+    for (const d of days().slice().reverse()) {
+      const s = ms.filter((m) => m.date === d), ss = settled(s), lg = graded(S.log.filter((r) => r.date === d)), p = ss.reduce((a, m) => a + m.pl, 0);
+      t += `<tr><td>${esc(shortDay(d))}</td><td class="n">${s.length}</td><td class="n">${ss.length ? ss.filter((m) => m.result === 'WON').length : '—'}</td>
+        <td class="n">${lg.length ? pct(lg.filter((r) => r.result === 'WON').length, lg.length) : '—'}</td><td class="n ${p >= 0 ? 'u-up' : 'u-dn'}">${ss.length ? money(p, 2) : '—'}</td></tr>`;
+    }
+    $('t-day').innerHTML = t + '</table>';
+    t = '<table><tr><th>Day</th><th>Game</th><th>Multi</th><th class="n">Legs</th><th class="n">Est.</th><th class="n">Pays</th><th>Result</th><th class="n">Profit</th></tr>';
+    for (const m of ms.slice().sort((a, b) => b.date.localeCompare(a.date) || minutes(b.tip) - minutes(a.tip))) {
+      t += `<tr><td>${esc(dm(m.date))}</td><td>${esc(m.game)}</td><td><span class="pill ${PILLK[m.kind]}">${KIND[m.kind].toUpperCase()}</span></td><td class="n">${m.legs.length}</td>
+        <td class="n">${Math.round(100 * m.est)}%</td><td class="n">$${m.price.toFixed(2)}</td><td>${pill(m.result === 'PENDING' ? '' : m.result)}</td>
+        <td class="n ${m.pl > 0 ? 'u-up' : m.pl < 0 ? 'u-dn' : ''}">${m.result === 'WON' || m.result === 'LOST' ? money(m.pl, 2) : '—'}</td></tr>`;
+    }
+    $('t-all').innerHTML = t + '</table>';
     const bt = S.backtest;
-    $("t-backtest").innerHTML = `<div class="day"><div><h1>Backtest</h1><div class="sub">${bt ? "Run " + esc(new Date(bt.made).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })) : ""} · how the rules would have done this season</div></div></div>`
-      + (bt ? `<pre class="bt">${esc(bt.text)}</pre>` : '<div class="empty">No backtest yet.</div>');
+    $('bt').textContent = bt ? bt.text : 'No backtest yet.';
+    $('bt-when').textContent = bt ? 'run ' + new Date(bt.made).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   }
 
-  function setTab(t) {
-    tab = t; try { localStorage.setItem("cs-tab", t); } catch (e) {}
-    render(); window.scrollTo({ top: 0 });
+  // ---------------------------------------------------------------- messages
+  function drawMessages() {
+    const F = [['all', 'All'], ['picks', 'Picks'], ['check', 'Final checks'], ['results', 'Results'], ['backtest', 'Backtest']];
+    $('msg-f').innerHTML = F.map(([k, n]) => `<button class="btn" data-k="${k}" aria-pressed="${msgF === k}">${n}</button>`).join('');
+    for (const b of document.querySelectorAll('#msg-f button')) b.onclick = () => { msgF = b.dataset.k; drawMessages(); };
+    const ok = (a) => msgF === 'all' || a.kind === msgF || (msgF === 'picks' && ['game', 'day', 'picks'].includes(a.kind));
+    const list = S.alerts.filter(ok);
+    $('msgs').innerHTML = list.length ? list.map((a) => `<div class="rb-card"><h2>${esc(a.title)}<small>${esc(new Date(a.created_at).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }))}</small></h2>
+      ${a.body ? `<div class="msg-b">${esc(a.body.trim())}</div>` : ''}</div>`).join('') : '<div class="rb-card"><p class="empty">No messages yet.</p></div>';
   }
-  for (const b of $("tabs").children) b.onclick = () => setTab(b.dataset.t);
 
-  // ---------------------------------------------------------------- auth
+  // ---------------------------------------------------------------- shell
+  function header() {
+    $('v-title').textContent = TITLES[view];
+    const d = cardDay();
+    if (view !== 'multis') $('day').textContent = d ? longDay(d) : '—';
+    const live = d && d === S.meta.today;
+    $('live').classList.toggle('live', !!live);
+    $('live-txt').textContent = live ? 'Today' : 'Last card';
+    if (S.meta.min_payout) $('rule').textContent = `Every multi is built to pay $${(+S.meta.min_payout).toFixed(2)}+ · $10 paper multis · "pays ~" is the bot's estimate, check your bookie`;
+  }
+  function draw() {
+    if (!S.ok) return;
+    header();
+    if (view === 'home') drawHome();
+    if (view === 'multis') drawMultis();
+    if (view === 'results') drawResults();
+    if (view === 'messages') drawMessages();
+  }
+  function go(v) {
+    view = v;
+    for (const b of document.querySelectorAll('.rb-nav')) b.setAttribute('aria-current', b.dataset.go === v ? 'page' : 'false');
+    for (const s of ['home', 'multis', 'results', 'messages']) $(s).hidden = s !== v;
+    try { history.replaceState(null, '', '#' + v); } catch (e) {}
+    draw(); window.scrollTo({ top: 0 });
+    if (v === 'home' && !calm) { const h = $('home'); h.classList.remove('reveal'); void h.offsetWidth; h.classList.add('reveal'); setTimeout(() => h.classList.remove('reveal'), 1700); }
+  }
+  for (const b of document.querySelectorAll('.rb-nav')) b.onclick = () => go(b.dataset.go);
+  setInterval(() => { if (view === 'home') draw(); }, 60000);
+
+  // ---------------------------------------------------------------- supabase + login
+  const login = $('login');
+  if (!cfg.supabaseUrl || !window.supabase) { $('fp-splash').remove(); document.body.insertAdjacentHTML('afterbegin', '<p style="padding:2rem">config.js is missing.</p>'); return; }
+  const sb = supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
+  let live = null;
+  async function load() {
+    const [snaps, al] = await Promise.all([
+      sb.from('snapshots').select('name,data,updated_at'),
+      sb.from('alerts').select('id,created_at,day,kind,title,body').order('created_at', { ascending: false }).limit(400),
+    ]);
+    if (snaps.error) { console.error(snaps.error); return; }
+    for (const r of snaps.data || []) {
+      if (r.name === 'log') S.log = r.data || [];
+      if (r.name === 'meta') S.meta = r.data || {};
+      if (r.name === 'backtest') S.backtest = r.data;
+    }
+    S.alerts = al.data || [];
+    S.ok = true;
+    draw();
+  }
   async function start() {
-    const { data } = await sb.auth.getSession();
-    if (!data.session) { $("login").classList.remove("hide"); $("app").classList.add("hide"); return; }
-    $("login").classList.add("hide"); $("app").classList.remove("hide");
+    login.hidden = true; $('signout').hidden = false;
     await load();
-    if (!live) live = sb.channel("nba").on("postgres_changes", { event: "*", schema: "public", table: "snapshots" }, load)
-      .on("postgres_changes", { event: "*", schema: "public", table: "alerts" }, load)
-      .subscribe(s => $("live").classList.toggle("live", s === "SUBSCRIBED"));
+    if (!live) live = sb.channel('nba').on('postgres_changes', { event: '*', schema: 'public', table: 'snapshots' }, load)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'alerts' }, load).subscribe();
   }
-  $("lg").onsubmit = async e => {
-    e.preventDefault(); $("lg-err").textContent = "";
-    const r = await sb.auth.signInWithPassword({ email: $("lg-email").value.trim(), password: $("lg-pass").value });
-    if (r.error) { $("lg-err").textContent = r.error.message; return; }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && login.hidden) load(); });
+  setInterval(() => { if (login.hidden) load(); }, 120000);
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('lg-go'), msg = $('lg-msg');
+    btn.disabled = true; msg.textContent = '';
+    const r = await sb.auth.signInWithPassword({ email: $('lg-email').value.trim(), password: $('lg-pass').value });
+    btn.disabled = false;
+    if (r.error) { msg.textContent = r.error.message; return; }
     start();
-  };
-  $("signout").onclick = async () => { await sb.auth.signOut(); if (live) { sb.removeChannel(live); live = null; } start(); };
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("app").classList.contains("hide")) load(); });
-  start();
+  });
+  $('signout').addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+
+  // ---------------------------------------------------------------- loading screen (same as Form Pulse)
+  (() => {
+    const sp = $('fp-splash'), bar = $('fp-bar'), tag = $('fp-tag');
+    const steps = ['Loading box scores', 'Reading the injury report', 'Checking matchups', 'Rating every leg', 'Building multis', 'Pricing the multis'];
+    document.documentElement.classList.add('fp-lock');
+    const t0 = performance.now(), minT = calm ? 800 : 3500, maxT = 9000;
+    let k = 0, done = false;
+    const iv = setInterval(() => { k = Math.min(k + 1, steps.length - 1); tag.textContent = steps[k]; bar.style.width = Math.round(100 * (k + 1) / (steps.length + 1)) + '%'; }, calm ? 150 : 600);
+    bar.style.width = Math.round(100 / (steps.length + 1)) + '%';
+    const finish = () => {
+      if (done) return; done = true; clearInterval(iv);
+      tag.textContent = 'Ready'; bar.style.width = '100%';
+      setTimeout(() => {
+        sp.classList.add('out'); document.documentElement.classList.remove('fp-lock');
+        go(TITLES[location.hash.slice(1)] ? location.hash.slice(1) : 'home');
+        setTimeout(() => sp.remove(), 700);
+      }, calm ? 0 : 500);
+    };
+    const check = () => { const e = performance.now() - t0; if ((e >= minT && (S.ok || !login.hidden)) || e >= maxT) finish(); else setTimeout(check, 100); };
+    check();
+  })();
+  sb.auth.getSession().then(({ data }) => { if (data.session) start(); else login.hidden = false; });
 })();
 </script>
 </body>
