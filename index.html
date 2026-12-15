@@ -948,10 +948,12 @@
   function drawResults() {
     const ms = multis(), st = settled(ms), legs = graded(S.log);
     const w = st.filter((m) => m.result === 'WON').length, pl = st.reduce((s, m) => s + m.pl, 0), lw = legs.filter((r) => r.result === 'WON').length;
+    const bst = st.filter((m) => m.kind === 'big'), bw = bst.filter((m) => m.result === 'WON').length, bpl = bst.reduce((s, m) => s + m.pl, 0);
     $('res-note').hidden = !S.hidden; $('res-note').textContent = hiddenNote() + '. The bot still keeps them in its own log.';
     $('res-kpis').innerHTML = `
       <div class="kpi"><span class="eyebrow">Multis won</span><div class="num lime">${w}/${st.length}</div><span class="k-sub">${pct(w, st.length)} · voids left out</span></div>
       <div class="kpi"><span class="eyebrow">Paper profit</span><div class="num ${pl >= 0 ? 'pos' : 'neg'}">${money(pl, 2)}</div><span class="k-sub">on $${STAKE * st.length} staked</span></div>
+      <div class="kpi" style="border-color:var(--lime)"><span class="eyebrow">Bigger only</span><div class="num ${bpl >= 0 ? 'pos' : 'neg'}">${money(bpl, 2)}</div><span class="k-sub">${bw}/${bst.length} won (${pct(bw, bst.length)}) · if you only bet the Bigger</span></div>
       <div class="kpi"><span class="eyebrow">Legs hit</span><div class="num">${pct(lw, legs.length)}</div><span class="k-sub">${lw} of ${legs.length}</span></div>
       <div class="kpi"><span class="eyebrow">Avg price</span><div class="num">$${st.length ? (st.reduce((a, m) => a + m.price, 0) / st.length).toFixed(2) : '—'}</div><span class="k-sub">bot's estimate · min $${(+S.meta.min_payout || 2).toFixed(2)}</span></div>`;
     let t = '<table><tr><th>Multi</th><th class="n">Bets</th><th class="n">Won</th><th class="n">Win %</th><th class="n">Avg price</th><th class="n">Profit</th><th class="n">Return</th></tr>';
