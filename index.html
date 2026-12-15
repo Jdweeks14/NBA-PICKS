@@ -404,6 +404,32 @@
     .up-row .t { white-space: normal; font-size: .75rem; line-height: 1.2; }
     .odds { gap: .25rem; }
   }
+  /* live tracker */
+  .lv-games { display: flex; gap: .6rem; overflow-x: auto; padding-bottom: .2rem; }
+  .lv-g { flex: none; background: var(--panel); border: 1px solid var(--line); border-radius: .8rem; padding: .55rem .8rem; font-size: .8rem; display: flex; flex-direction: column; gap: .15rem; min-width: 8.5rem; }
+  .lv-g .sc { font-variant-numeric: tabular-nums; font-weight: 600; font-size: .95rem; }
+  .lv-g .st { color: var(--muted); font-size: .72rem; } .lv-g.in { border-color: var(--lime); } .lv-g.in .st { color: var(--lime); }
+  .lv-head { display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap; }
+  .lv-head .score { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .lv-head .clock { color: var(--muted); font-size: .8rem; } .lv-head .clock.in { color: var(--lime); }
+  .lv-legs { display: flex; flex-direction: column; gap: .7rem; margin-top: .5rem; }
+  .lv-leg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem .75rem; align-items: center; font-size: .85rem; }
+  .lv-leg .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lv-leg .who b { font-weight: 500; } .lv-leg .who .tm { color: var(--muted); font-size: .72rem; margin-left: .3rem; }
+  .lv-leg .val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lv-leg .val b { font-size: 1.05rem; } .lv-leg .val span { color: var(--muted); }
+  .lv-leg .tr { grid-column: 1 / -1; height: .45rem; border-radius: 999px; background: var(--panel2); overflow: hidden; }
+  .lv-leg .tr i { display: block; height: 100%; border-radius: 999px; background: #5b616b; transition: width .6s ease; }
+  .lv-leg .why { grid-column: 1 / -1; color: var(--muted); font-size: .72rem; }
+  .lv-leg.hit .tr i { background: var(--ok); } .lv-leg.hit .val b { color: var(--ok); }
+  .lv-leg.track .tr i { background: var(--lime); }
+  .lv-leg.behind .tr i { background: var(--warn); } .lv-leg.behind .why { color: var(--warn); }
+  .lv-leg.miss .tr i { background: var(--bad); } .lv-leg.miss .val b { color: var(--bad); }
+  .lv-leg.void { opacity: .5; }
+  .pill.alive { color: var(--lime); }
+  .lv-stamp { color: var(--muted); font-size: .75rem; }
+  #lv-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @container (max-width: 760px) { #lv-kpis { gap: .5rem; } #lv-kpis .kpi { padding: .7rem .75rem; } #lv-kpis .kpi .num { font-size: 1.5rem; } #lv-kpis .k-sub { font-size: .68rem; } }
 </style>
 </head>
 <body>
@@ -446,6 +472,7 @@
       <div class="rb-logo"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-6 4 12 3-9 2 3h5"/></svg></i><b>Court <span class="lime">Pulse</span></b></div>
       <nav class="rb-tabs" aria-label="Sections">
         <button class="rb-nav" data-go="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Overview</button>
+        <button class="rb-nav" data-go="track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-6 4 12 3-9 2 3h5"/></svg>Live</button>
         <button class="rb-nav" data-go="multis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>Multis</button>
         <button class="rb-nav" data-go="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Results</button>
         <button class="rb-nav" data-go="messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg>Messages</button>
@@ -472,6 +499,14 @@
           <div class="rb-card c-third"><h2>Why it picks them <small id="why-game"></small></h2><div class="note">The next game's Safe legs. Bar: the bot's chance.</div><div class="bars grow" id="why-legs"></div></div>
           <div class="rb-card c-third"><h2>Today's games</h2><div class="card-tot" id="games-tot"></div><div id="games"></div></div>
         </div>
+      </section>
+
+      <section class="rb-view" id="track" hidden>
+        <div class="kpis" id="lv-kpis"></div>
+        <div class="lv-games" id="lv-games"></div>
+        <div class="rb-card"><div class="share-row"><h2>Live legs</h2><span class="lv-stamp" id="lv-stamp"></span></div>
+          <div class="note">Live from ESPN, refreshes every 30 seconds. Green = leg already in. Orange = on track for the time played. Yellow = behind.</div></div>
+        <div id="lv-cards" style="display:flex;flex-direction:column;gap:1rem"></div>
       </section>
 
       <section class="rb-view" id="multis" hidden>
@@ -507,7 +542,7 @@
   const LABEL = { PTS: 'points', REB: 'rebounds', AST: 'assists', '3PM': 'threes' };
   const KIND = { safe: 'Safe', big: 'Bigger', day: 'Best of the day' };
   const PILLK = { safe: 'SAFE', big: 'BIG', day: 'DAY' };
-  const TITLES = { home: 'Overview', multis: 'Multis', results: 'Results', messages: 'Messages' };
+  const TITLES = { home: 'Overview', track: 'Live', multis: 'Multis', results: 'Results', messages: 'Messages' };
   const STAKE = 10;
   let S = { log: [], meta: {}, backtest: null, alerts: [], updated: null, ok: false };
   let view = 'home', pickDay = null, msgF = 'all';
@@ -789,6 +824,126 @@
     $('multi-cards').innerHTML = h || '<div class="rb-card"><p class="empty">No multis this day.</p></div>';
   }
 
+  // ---------------------------------------------------------------- live tracker (ESPN, straight from the browser)
+  const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=';
+  const STATKEY = { PTS: 'points', REB: 'rebounds', AST: 'assists' };
+  const LV = { games: {}, at: null, busy: false };
+  const numOr0 = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+  function parseLive(raw) {
+    const c = ((raw.header || {}).competitions || [{}])[0], st = c.status || {}, t = st.type || {};
+    const g = { state: t.state || 'pre', detail: t.shortDetail || '', period: st.period || 0, clock: st.displayClock || '', score: {}, players: {} };
+    for (const x of c.competitors || []) g.score[x.homeAway] = x.score;
+    for (const tm of ((raw.boxscore || {}).players || [])) for (const grp of tm.statistics || []) {
+      const keys = grp.keys || [];
+      for (const a of grp.athletes || []) {
+        const v = {}; (a.stats || []).forEach((x, i) => { v[keys[i]] = x; });
+        const tp = /^(\d+)/.exec(v['threePointFieldGoalsMade-threePointFieldGoalsAttempted'] || '');
+        g.players[String((a.athlete || {}).id)] = { dnp: !!a.didNotPlay, played: !!(a.stats && a.stats.length), ejected: !!a.ejected,
+          min: numOr0(v.minutes), fouls: numOr0(v.fouls), PTS: numOr0(v.points), REB: numOr0(v.rebounds), AST: numOr0(v.assists), '3PM': tp ? +tp[1] : 0 };
+      }
+    }
+    // share of the game played (12-min quarters, 5-min overtimes)
+    const m = /(\d+):(\d+)/.exec(g.clock), left = m ? +m[1] + m[2] / 60 : numOr0(g.clock) / 60;
+    g.done = g.state === 'post' ? 1 : g.state === 'pre' ? 0 : Math.min(1, ((g.period <= 4 ? (g.period - 1) * 12 + 12 - left : 48)) / 48);
+    return g;
+  }
+  async function pollLive() {
+    if (LV.busy || !S.ok) return;
+    const d = cardDay(); if (!d) return;
+    const ids = [...new Set(S.log.filter((r) => r.date === d).map((r) => r.game_id))];
+    LV.busy = true;
+    await Promise.all(ids.map(async (id) => {
+      const old = LV.games[id];
+      if (old && old.state === 'post' && old.day === d) return;           // finished games don't change
+      try { const r = await fetch(ESPN + id, { cache: 'no-store' }); if (r.ok) { LV.games[id] = parseLive(await r.json()); LV.games[id].day = d; } } catch (e) {}
+    }));
+    LV.busy = false; LV.at = new Date();
+    if (view === 'track') drawLive();
+  }
+  setInterval(() => { if (view === 'track' && login.hidden && !document.hidden) pollLive(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && view === 'track') pollLive(); });
+
+  function legState(l) {
+    const g = LV.games[l.game_id];
+    const out = { cls: 'wait', val: null, p: 0, why: '' };
+    if (!g) { out.why = 'Loading…'; return out; }
+    if (g.state === 'pre') { out.why = 'Tips ' + tipTxt(l.tip_local); return out; }
+    const pl = g.players[String(l.pid)], line = +l.line;
+    if (!pl || pl.dnp || !pl.played) {
+      if (g.state === 'post' || (pl && pl.dnp)) { out.cls = 'void'; out.why = 'Didn\'t play – leg void'; return out; }
+      out.val = 0; out.cls = 'behind'; out.why = 'Not on court yet'; return out;
+    }
+    const v = pl[l.stat] ?? 0; out.val = v; out.p = Math.min(1, v / line);
+    const extra = `${pl.min} min` + (pl.fouls >= 4 ? ` · ${pl.fouls} fouls` : '') + (pl.ejected ? ' · ejected' : '');
+    if (v >= line) { out.cls = 'hit'; out.why = 'In ✓ · ' + extra; return out; }
+    if (g.state === 'post') { out.cls = 'miss'; out.why = `Missed by ${line - v} · ${extra}`; return out; }
+    const need = line - v;
+    out.cls = v >= line * g.done ? 'track' : 'behind';
+    out.why = `Needs ${need} more · ${extra}` + (pl.fouls >= 6 || pl.ejected ? ' · out of the game' : '');
+    if (pl.fouls >= 6 || pl.ejected) out.cls = 'miss';
+    return out;
+  }
+  function multiState(m) {
+    const st = m.legs.map(legState), live = st.filter((x) => x.cls !== 'void');
+    const hit = live.filter((x) => x.cls === 'hit').length;
+    const res = live.some((x) => x.cls === 'miss') ? 'LOST' : live.length && hit === live.length ? 'WON' : 'ALIVE';
+    return { st, hit, n: live.length, res };
+  }
+  const gameScore = (game, g) => {
+    if (!g || g.state === 'pre') return '';
+    const [a, h] = game.split(' @ ');
+    return `${esc(a)} ${esc(g.score.away ?? '')} – ${esc(g.score.home ?? '')} ${esc(h)}`;
+  };
+  const gameClock = (g) => !g ? '' : g.state === 'post' ? 'Final' : g.detail;
+  function liveLegs(m, ms) {
+    return `<div class="lv-legs">${m.legs.map((l, i) => { const x = ms.st[i];
+      return `<div class="lv-leg ${x.cls}"><span class="who"><b>${esc(l.player)}</b><span class="tm">${esc(l.team)}${m.kind === 'day' ? ' · ' + esc(l.game) : ''}</span></span>
+        <span class="val"><b>${x.val == null ? '–' : x.val}</b><span> / ${esc(l.line)}+ ${LABEL[l.stat] || esc(l.stat)}</span></span>
+        <div class="tr"><i style="width:${x.cls === 'hit' ? 100 : Math.max(x.val ? 3 : 0, Math.round(100 * x.p))}%"></i></div>
+        <span class="why">${esc(x.why)}</span></div>`; }).join('')}</div>`;
+  }
+  function liveHead(m, ms) {
+    const p = ms.res === 'WON' ? '<span class="pill WON">Won</span>' : ms.res === 'LOST' ? '<span class="pill lost">Lost</span>'
+      : `<span class="pill alive">Alive · ${ms.hit}/${ms.n} in</span>`;
+    return `<div class="mhead"><span class="pill ${PILLK[m.kind]}">${KIND[m.kind].toUpperCase()}</span>${p}
+      <span class="k-sub">pays ~<span class="num" style="color:var(--fg)">$${m.price.toFixed(2)}</span></span></div>`;
+  }
+  function drawLive() {
+    const d = cardDay();
+    $('day').textContent = d ? longDay(d) : '—';
+    const ms = multis().filter((m) => m.date === d), legs = S.log.filter((r) => r.date === d);
+    if (!ms.length) { $('lv-kpis').innerHTML = ''; $('lv-games').innerHTML = ''; $('lv-cards').innerHTML = '<div class="rb-card"><p class="empty">No multis today.</p></div>'; return; }
+    // KPIs
+    const uniq = new Map(); for (const l of legs) uniq.set(l.game_id + '|' + l.pid + '|' + l.stat, l);
+    const ls = [...uniq.values()].map(legState);
+    const hit = ls.filter((x) => x.cls === 'hit').length, miss = ls.filter((x) => x.cls === 'miss').length, track = ls.filter((x) => x.cls === 'track').length;
+    const mss = ms.map((m) => ({ m, s: multiState(m) }));
+    const alive = mss.filter((x) => x.s.res === 'ALIVE').length, won = mss.filter((x) => x.s.res === 'WON').length;
+    const gs = Object.values(LV.games).filter((g) => g.day === d), nIn = gs.filter((g) => g.state === 'in').length;
+    $('lv-kpis').innerHTML = `
+      <div class="kpi"><span class="eyebrow">Legs in</span><div class="num ok" style="color:var(--ok)">${hit}<span style="font-size:1.1rem;color:var(--muted)"> / ${ls.length}</span></div><span class="k-sub">${track} on track · ${miss} missed</span></div>
+      <div class="kpi"><span class="eyebrow">Multis</span><div class="num lime">${won} won</div><span class="k-sub">${alive} still alive · ${mss.length - won - alive} lost</span></div>
+      <div class="kpi"><span class="eyebrow">Games</span><div class="num">${nIn} live</div><span class="k-sub">${gs.filter((g) => g.state === 'post').length} final · ${gs.filter((g) => g.state === 'pre').length} to come</span></div>`;
+    // scoreboard strip
+    const games = gamesOn(d, multis());
+    $('lv-games').innerHTML = games.map((x) => { const g = LV.games[x.id];
+      return `<div class="lv-g ${g && g.state === 'in' ? 'in' : ''}"><span class="sc">${g && g.state !== 'pre' ? gameScore(x.game, g) : esc(x.game)}</span><span class="st">${g ? esc(g.state === 'pre' ? 'Tips ' + tipTxt(x.tip) : gameClock(g)) : '…'}</span></div>`; }).join('');
+    // cards: live games first, then upcoming, then finished
+    const order = (g) => !g ? 1 : g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2;
+    const sorted = games.slice().sort((a, b) => order(LV.games[a.id]) - order(LV.games[b.id]) || minutes(a.tip) - minutes(b.tip));
+    let h = '';
+    const dayM = mss.find((x) => x.m.kind === 'day');
+    if (dayM) h += `<div class="rb-card"><div class="lv-head"><h2>★ Best of the day</h2></div>${liveHead(dayM.m, dayM.s)}${liveLegs(dayM.m, dayM.s)}</div>`;
+    for (const x of sorted) {
+      const g = LV.games[x.id];
+      h += `<div class="rb-card"><div class="lv-head"><h2>${esc(x.game)}</h2><span class="clock ${g && g.state === 'in' ? 'in' : ''}">${g ? esc(g.state === 'pre' ? 'tips ' + tipTxt(x.tip) : gameClock(g)) : ''}</span><span class="score">${gameScore(x.game, g)}</span></div>`;
+      for (const m of [x.safe, x.big]) if (m) { const s = multiState(m); h += liveHead(m, s) + liveLegs(m, s); }
+      h += '</div>';
+    }
+    $('lv-cards').innerHTML = h;
+    $('lv-stamp').textContent = LV.at ? 'updated ' + LV.at.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : 'loading…';
+  }
+
   // ---------------------------------------------------------------- results
   function drawResults() {
     const ms = multis(), st = settled(ms), legs = graded(S.log);
@@ -852,15 +1007,17 @@
     header();
     if (view === 'home') drawHome();
     if (view === 'multis') drawMultis();
+    if (view === 'track') drawLive();
     if (view === 'results') drawResults();
     if (view === 'messages') drawMessages();
   }
   function go(v) {
     view = v;
     for (const b of document.querySelectorAll('.rb-nav')) b.setAttribute('aria-current', b.dataset.go === v ? 'page' : 'false');
-    for (const s of ['home', 'multis', 'results', 'messages']) $(s).hidden = s !== v;
+    for (const s of ['home', 'track', 'multis', 'results', 'messages']) $(s).hidden = s !== v;
     try { history.replaceState(null, '', '#' + v); } catch (e) {}
     draw(); window.scrollTo({ top: 0 });
+    if (v === 'track') pollLive();
     if (v === 'home' && !calm) { const h = $('home'); h.classList.remove('reveal'); void h.offsetWidth; h.classList.add('reveal'); setTimeout(() => h.classList.remove('reveal'), 1700); }
   }
   for (const b of document.querySelectorAll('.rb-nav')) b.onclick = () => go(b.dataset.go);
